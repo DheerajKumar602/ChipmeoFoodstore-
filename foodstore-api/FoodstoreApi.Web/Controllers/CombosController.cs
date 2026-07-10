@@ -68,7 +68,7 @@ public class CombosController : ControllerBase
 
     // POS endpoints for read-only combos
     [HttpGet("/api/pos/combos")]
-    [AllowAnonymous]
+    [RequirePermission("combo.view")]
     public async Task<IActionResult> PosGetAll(CancellationToken cancellationToken)
     {
         var combos = await _service.GetAllAsync(cancellationToken);
@@ -77,7 +77,7 @@ public class CombosController : ControllerBase
     }
 
     [HttpGet("/api/pos/combos/{id:guid}")]
-    [AllowAnonymous]
+    [RequirePermission("combo.view")]
     public async Task<IActionResult> PosGetById(Guid id, CancellationToken cancellationToken)
     {
         var combo = await _service.GetByIdAsync(id, cancellationToken);

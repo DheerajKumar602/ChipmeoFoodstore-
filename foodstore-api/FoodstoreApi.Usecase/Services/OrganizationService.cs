@@ -233,38 +233,52 @@ public class OrganizationService(
     private static readonly string[] OpeningHoursDays = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
     private static readonly Regex TimePattern = new("^([01]\\d|2[0-3]):[0-5]\\d$", RegexOptions.Compiled);
 
+    // Days may be omitted (treated as closed). Each present day is either the structured
+    // { isOpen, openTime, closeTime } object or the legacy "HH:mm-HH:mm" string. A closing
+    // time at or before the opening time means the branch closes after midnight, so the only
+    // rejected combination is open == close.
     private static void ValidateOpeningHours(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return;
         using var document = ParseJsonObject(json, "Opening hours");
         foreach (var day in OpeningHoursDays)
         {
-            if (!document.RootElement.TryGetProperty(day, out var entry) || entry.ValueKind != JsonValueKind.Object)
-                throw new InvalidOperationException($"Opening hours must include a {day} object.");
-            if (!entry.TryGetProperty("isOpen", out var isOpenElement) || (isOpenElement.ValueKind is not JsonValueKind.True and not JsonValueKind.False))
-                throw new InvalidOperationException($"Opening hours {day}.isOpen must be a boolean.");
-            var isOpen = isOpenElement.GetBoolean();
-            var hasOpen = entry.TryGetProperty("openTime", out var openElement);
-            var hasClose = entry.TryGetProperty("closeTime", out var closeElement);
-            if (!isOpen)
+            if (!document.RootElement.TryGetProperty(day, out var entry)) continue;
+            switch (entry.ValueKind)
             {
-                if (hasOpen || hasClose) throw new InvalidOperationException($"Closed day {day} must not include opening or closing times.");
-                continue;
+                case JsonValueKind.String:
+                    var parts = entry.GetString()!.Split('-', 2, StringSplitOptions.TrimEntries);
+                    if (parts.Length != 2 || !IsValidTimeRange(parts[0], parts[1]))
+                        throw new InvalidOperationException($"Opening hours for {day} must be \"HH:mm-HH:mm\" with different opening and closing times.");
+                    break;
+                case JsonValueKind.Object:
+                    ValidateOpeningHoursDay(day, entry);
+                    break;
+                default:
+                    throw new InvalidOperationException($"Opening hours for {day} must be an object or an \"HH:mm-HH:mm\" string.");
             }
-            if (!hasOpen || !hasClose || openElement.ValueKind != JsonValueKind.String || closeElement.ValueKind != JsonValueKind.String)
-                throw new InvalidOperationException($"Open day {day} requires opening and closing times.");
-            var open = openElement.GetString()!;
-            var close = closeElement.GetString()!;
-            if (!TimePattern.IsMatch(open) || !TimePattern.IsMatch(close) || string.CompareOrdinal(close, open) <= 0)
-                throw new InvalidOperationException($"Opening hours for {day} must use HH:mm times with closing later than opening.");
         }
     }
 
-    private static void ValidateJsonObject(string? json, string label)
+    private static void ValidateOpeningHoursDay(string day, JsonElement entry)
     {
-        if (string.IsNullOrWhiteSpace(json)) return;
-        using var _ = ParseJsonObject(json, label);
+        if (!entry.TryGetProperty("isOpen", out var isOpenElement) || (isOpenElement.ValueKind is not JsonValueKind.True and not JsonValueKind.False))
+            throw new InvalidOperationException($"Opening hours {day}.isOpen must be a boolean.");
+        var hasOpen = entry.TryGetProperty("openTime", out var openElement);
+        var hasClose = entry.TryGetProperty("closeTime", out var closeElement);
+        if (!isOpenElement.GetBoolean())
+        {
+            if (hasOpen || hasClose)
+                throw new InvalidOperationException($"Closed day {day} must not include opening or closing times.");
+            return;
+        }
+        if (!hasOpen || !hasClose || openElement.ValueKind != JsonValueKind.String || closeElement.ValueKind != JsonValueKind.String
+            || !IsValidTimeRange(openElement.GetString()!, closeElement.GetString()!))
+            throw new InvalidOperationException($"Open day {day} requires HH:mm opening and closing times that are not equal.");
     }
+
+    private static bool IsValidTimeRange(string open, string close) =>
+        TimePattern.IsMatch(open) && TimePattern.IsMatch(close) && !string.Equals(open, close, StringComparison.Ordinal);
 
     private static JsonDocument ParseJsonObject(string json, string label)
     {

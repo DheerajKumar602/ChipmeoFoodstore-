@@ -60,13 +60,6 @@ public class OrderService(
         
         var details = await CalculateOrderDetailsAsync(dto, source?.BranchId ?? _tenantContext.BranchId, cancellationToken);
         
-        // Handle Discount Usage
-        if (details.Discount != null)
-        {
-            details.Discount.UsedCount = (details.Discount.UsedCount ?? 0) + 1;
-            await _discountRepo.UpdateAsync(details.Discount, cancellationToken);
-        }
-        
         var orderCode = await GenerateOrderCodeAsync(cancellationToken);
         var qrPaymentUrl = await GenerateQRPaymentUrlAsync(orderCode, details.TotalAmount, cancellationToken);
 
@@ -100,7 +93,7 @@ public class OrderService(
             }
         };
 
-        await _orderRepo.CreateAsync(order, cancellationToken);
+        await _orderRepo.CreateWithDiscountAsync(order, details.Discount?.Id, cancellationToken);
         var result = await _orderRepo.GetByIdAsync(order.Id, cancellationToken);
         return MapToDto(result!);
     }
@@ -331,12 +324,6 @@ public class OrderService(
             Items = dto.Items
         };
         var details = await CalculateOrderDetailsAsync(createDto, branchId, cancellationToken);
-        if (details.Discount is not null)
-        {
-            details.Discount.UsedCount = (details.Discount.UsedCount ?? 0) + 1;
-            await _discountRepo.UpdateAsync(details.Discount, cancellationToken);
-        }
-
         var now = DateTime.UtcNow;
         var order = new Order
         {
@@ -367,7 +354,7 @@ public class OrderService(
         };
         var accessToken = CreateAccessToken(order.Id, normalizedKey);
         order.PublicAccessTokenHash = HashToken(accessToken);
-        await _orderRepo.CreateAsync(order, cancellationToken);
+        await _orderRepo.CreateWithDiscountAsync(order, details.Discount?.Id, cancellationToken);
         return MapPublicCreated(order, currency, accessToken);
     }
 
@@ -461,17 +448,20 @@ public class OrderService(
         if (order == null) return false;
 
         var oldStatus = order.Status;
+        if (!OrderStatus.CanTransition(oldStatus, status))
+            throw new InvalidOperationException($"Invalid status transition from {oldStatus} to {status}.");
         var now = DateTime.UtcNow;
 
         order.Status = status;
+        Payment? payment = null;
 
         if (status == OrderStatus.Paid)
         {
             order.PaidAt = now;
-            
+
             if (!string.IsNullOrEmpty(paymentMethod) && paymentAmount.HasValue)
             {
-                var payment = new Payment
+                payment = new Payment
                 {
                     OrderId = order.Id,
                     Amount = paymentAmount.Value,
@@ -480,16 +470,6 @@ public class OrderService(
                     PaidAt = now,
 
                 };
-                await _paymentRepo.AddAsync(payment, cancellationToken);
-            }
-
-
-
-            // Loyalty Points Accumulation (1 point per 1000 VND)
-            if (order.CustomerId.HasValue && order.TotalAmount.HasValue)
-            {
-                var points = (int)(order.TotalAmount.Value / 1000);
-                await _customerService.AddPointsAsync(order.CustomerId.Value, points);
             }
         }
 
@@ -503,9 +483,16 @@ public class OrderService(
             Note = $"Status changed from {oldStatus} to {status}"
         };
         
-        await _orderRepo.AddHistoryAsync(history, cancellationToken);
+        await _orderRepo.PersistStatusChangeAsync(order, history, payment, cancellationToken);
 
-        return await _orderRepo.UpdateAsync(order, cancellationToken);
+        if (status == OrderStatus.Paid && order.CustomerId.HasValue && order.TotalAmount.HasValue)
+        {
+            var points = (int)(order.TotalAmount.Value / 1000);
+            if (points > 0)
+                await _customerService.AddPointsAsync(order.CustomerId.Value, points);
+        }
+
+        return true;
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
@@ -575,8 +562,6 @@ public class OrderService(
             PaidAt = now,
 
         };
-        await _paymentRepo.AddAsync(payment, cancellationToken);
-
         var history = new OrderStatusHistory
         {
             OrderId = order.Id,
@@ -586,18 +571,14 @@ public class OrderService(
             ChangedAt = now,
             Note = $"Payment processed via {dto.PaymentMethod}"
         };
-        await _orderRepo.AddHistoryAsync(history, cancellationToken);
+        await _orderRepo.PersistStatusChangeAsync(order, history, payment, cancellationToken);
 
-
-
-        // Loyalty Points Accumulation (1 point per 1000 VND)
         if (order.CustomerId.HasValue)
         {
             var points = (int)(totalAmount / 1000);
-            await _customerService.AddPointsAsync(order.CustomerId.Value, points);
+            if (points > 0)
+                await _customerService.AddPointsAsync(order.CustomerId.Value, points);
         }
-
-        await _orderRepo.UpdateAsync(order, cancellationToken);
 
         var result = await _orderRepo.GetByIdAsync(orderId, cancellationToken);
         return MapToDto(result!);
@@ -635,9 +616,8 @@ public class OrderService(
             ChangedAt = now,
             Note = $"Kitchen updated status to {status}"
         };
-        await _orderRepo.AddHistoryAsync(history, cancellationToken);
-        
-        return await _orderRepo.UpdateAsync(order, cancellationToken);
+        await _orderRepo.PersistStatusChangeAsync(order, history, cancellationToken: cancellationToken);
+        return true;
     }
 
     private static OrderDto MapToDto(Order order)

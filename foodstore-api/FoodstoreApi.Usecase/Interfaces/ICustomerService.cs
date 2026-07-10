@@ -7,6 +7,7 @@ public interface ICustomerService
     Task<CustomerDto> RegisterAsync(CustomerRegisterDto dto);
     Task<CustomerLoginResultDto> LoginAsync(CustomerLoginDto dto);
     Task<CustomerDto?> GetCustomerByIdAsync(Guid id);
+    Task<CustomerDto?> GetCurrentCustomerAsync(Guid userId);
     Task<List<CustomerDto>> GetAllCustomersAsync();
     Task<CustomerDto?> GetByPhoneAsync(string phone);
 
@@ -17,6 +18,7 @@ public interface ICustomerService
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<CustomerDto?> UpdateProfileAsync(Guid id, CustomerUpdateDto dto);
+    Task<CustomerDto?> UpdateCurrentCustomerAsync(Guid userId, CustomerUpdateDto dto);
     Task<bool> AddPointsAsync(Guid customerId, int points, string? reason = null);
     Task<List<CustomerOrderHistoryDto>> GetOrderHistoryAsync(Guid customerId);
     Task<UpcomingBirthdaysDto> GetUpcomingBirthdaysAsync();

@@ -23,7 +23,7 @@ public class AddonsController(IAddonService service) : ControllerBase
     }
 
     [HttpGet("/api/pos/addons")]
-    [AllowAnonymous]
+    [RequirePermission("addon.view")]
     public async Task<IActionResult> PosGetAll(CancellationToken cancellationToken)
     {
         var addons = await _service.GetAllAsync(cancellationToken);

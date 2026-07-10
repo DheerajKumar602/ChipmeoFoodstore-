@@ -22,7 +22,7 @@ public class DiscountService : IDiscountService
 
     public async Task<IEnumerable<DiscountDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _cache.GetOrSetAsync(AllKey, async () =>
+        return await _cache.GetOrSetAsync(AllKey(_tenantContext.CacheScope), async () =>
         {
             var discounts = await _repository.GetAllAsync(cancellationToken);
             return discounts.Select(MapToDto).ToList();
@@ -37,6 +37,7 @@ public class DiscountService : IDiscountService
 
     public async Task<DiscountDto> CreateAsync(CreateDiscountDto dto, CancellationToken cancellationToken = default)
     {
+        var branchId = RequireBranchId();
         var discount = new Discount
         {
             Code = dto.Code.ToUpper(),
@@ -50,12 +51,12 @@ public class DiscountService : IDiscountService
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
             IsActive = dto.IsActive,
-            BranchId = RequireBranchId(),
+            BranchId = branchId,
 
         };
 
         var created = await _repository.CreateAsync(discount, cancellationToken);
-        await _cache.RemoveAsync(AllKey, cancellationToken);
+        await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
         return MapToDto(created);
     }
 
@@ -63,6 +64,9 @@ public class DiscountService : IDiscountService
     {
         var discount = await _repository.GetByIdAsync(id, cancellationToken);
         if (discount == null) return false;
+        var branchId = RequireBranchId();
+        if (discount.BranchId != branchId)
+            throw new InvalidOperationException("The discount does not belong to the active branch.");
 
         discount.Code = dto.Code.ToUpper();
         discount.Name = dto.Name;
@@ -78,7 +82,7 @@ public class DiscountService : IDiscountService
         var result = await _repository.UpdateAsync(discount, cancellationToken);
         if (result)
         {
-            await _cache.RemoveAsync(AllKey, cancellationToken);
+            await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.Discounts.ById(id), cancellationToken);
         }
         return result;
@@ -86,10 +90,16 @@ public class DiscountService : IDiscountService
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var discount = await _repository.GetByIdAsync(id, cancellationToken);
+        if (discount == null) return false;
+        var branchId = RequireBranchId();
+        if (discount.BranchId != branchId)
+            throw new InvalidOperationException("The discount does not belong to the active branch.");
+
         var result = await _repository.DeleteAsync(id, cancellationToken);
         if (result)
         {
-            await _cache.RemoveAsync(AllKey, cancellationToken);
+            await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.Discounts.ById(id), cancellationToken);
         }
         return result;
@@ -118,6 +128,6 @@ public class DiscountService : IDiscountService
         };
     }
 
-    private string AllKey => $"{CacheKeys.Discounts.All}:{_tenantContext.CacheScope}";
+    private static string AllKey(string scope) => $"{CacheKeys.Discounts.All}:{scope}";
     private Guid RequireBranchId() => _tenantContext.BranchId ?? throw new InvalidOperationException("An active branch is required.");
 }

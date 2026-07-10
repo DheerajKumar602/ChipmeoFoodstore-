@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBlogBlockRepository, BlogBlockRepository>();
         services.AddScoped<IBlogSettingRepository, BlogSettingRepository>();
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
         services.AddScoped<IEInvoiceRepository, EInvoiceRepository>();
 

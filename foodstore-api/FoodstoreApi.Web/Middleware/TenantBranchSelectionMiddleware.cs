@@ -20,20 +20,18 @@ public sealed class TenantBranchSelectionMiddleware(RequestDelegate next)
         var claimOrganization = Guid.TryParse(context.User.FindFirstValue("organization_id"), out var organizationId) ? organizationId : (Guid?)null;
         var isOwner = string.Equals(context.User.FindFirstValue("organization_role"), "owner", StringComparison.OrdinalIgnoreCase);
         var isPlatform = bool.TryParse(context.User.FindFirstValue("is_platform_operator"), out var platform) && platform;
-        if (claimBranch == requestedBranch)
-        {
-            context.Items[BranchItem] = requestedBranch;
-            if (claimOrganization.HasValue) context.Items[OrganizationItem] = claimOrganization.Value;
-            await next(context); return;
-        }
 
+        // The branch must exist and be active for everyone — including callers whose own
+        // branch claim matches — so a deactivated branch cannot keep operating on a live token.
         var branch = await db.Branches.IgnoreQueryFilters().AsNoTracking().Where(item => item.Id == requestedBranch && item.IsActive)
             .Select(item => new { item.Id, item.OrganizationId }).SingleOrDefaultAsync(context.RequestAborted);
-        if (branch is null || (!isPlatform && (!isOwner || claimOrganization != branch.OrganizationId)))
+        var isAuthorized = branch is not null
+            && (isPlatform || claimBranch == requestedBranch || (isOwner && claimOrganization == branch.OrganizationId));
+        if (!isAuthorized)
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden; return;
         }
-        context.Items[BranchItem] = branch.Id;
+        context.Items[BranchItem] = branch!.Id;
         context.Items[OrganizationItem] = branch.OrganizationId;
         await next(context);
     }

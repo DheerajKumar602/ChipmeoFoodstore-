@@ -6,7 +6,7 @@ public interface IPaymentIntentRepository
 {
     Task<PaymentIntent?> GetByIdAsync(Guid id, CancellationToken ct = default);
     Task<PaymentIntent?> GetByIdWithEventsAsync(Guid id, CancellationToken ct = default);
-    Task<PaymentIntent?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken ct = default);
+    Task<PaymentIntent?> GetByIdempotencyKeyAsync(Guid orderId, string idempotencyKey, CancellationToken ct = default);
     Task<PaymentIntent?> GetByProviderReferenceAsync(string provider, string providerReference, CancellationToken ct = default);
     Task<PaymentIntent?> GetActiveByOrderIdAsync(Guid orderId, CancellationToken ct = default);
 

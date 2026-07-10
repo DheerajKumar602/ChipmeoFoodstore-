@@ -27,7 +27,7 @@ public class ComboService : IComboService
 
     public async Task<IEnumerable<ComboDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _cache.GetOrSetAsync(AllKey, async () =>
+        return await _cache.GetOrSetAsync(AllKey(_tenantContext.CacheScope), async () =>
         {
             var combos = await _repository.GetAllAsync(cancellationToken);
             return combos.Select(MapToDto).ToList();
@@ -62,13 +62,13 @@ public class ComboService : IComboService
         };
 
         var created = await _repository.CreateAsync(combo, cancellationToken);
-        
+
         if (!string.IsNullOrEmpty(dto.ImageUrl))
         {
             await _mediaService.LinkMediaToEntityAsync(dto.ImageUrl, "combo", created.Id);
         }
 
-        await _cache.RemoveAsync(AllKey, cancellationToken);
+        await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
         return MapToDto(created);
     }
 
@@ -76,7 +76,10 @@ public class ComboService : IComboService
     {
         var combo = await _repository.GetByIdAsync(id, cancellationToken);
         if (combo == null) return false;
-        await ValidateDependenciesAsync(dto, RequireBranchId(), cancellationToken);
+        var branchId = RequireBranchId();
+        if (combo.BranchId != branchId)
+            throw new InvalidOperationException("The combo does not belong to the active branch.");
+        await ValidateDependenciesAsync(dto, branchId, cancellationToken);
 
         var oldImageUrl = combo.ImageUrl;
 
@@ -102,19 +105,25 @@ public class ComboService : IComboService
             {
                 await _mediaService.LinkMediaToEntityAsync(dto.ImageUrl, "combo", id);
             }
-            await _cache.RemoveAsync(AllKey, cancellationToken);
+            await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.Combos.ById(id), cancellationToken);
         }
-        
+
         return result;
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var combo = await _repository.GetByIdAsync(id, cancellationToken);
+        if (combo == null) return false;
+        var branchId = RequireBranchId();
+        if (combo.BranchId != branchId)
+            throw new InvalidOperationException("The combo does not belong to the active branch.");
+
         var result = await _repository.DeleteAsync(id, cancellationToken);
         if (result)
         {
-            await _cache.RemoveAsync(AllKey, cancellationToken);
+            await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.Combos.ById(id), cancellationToken);
         }
         return result;
@@ -146,7 +155,7 @@ public class ComboService : IComboService
         };
     }
 
-    private string AllKey => $"{CacheKeys.Combos.All}:{_tenantContext.CacheScope}";
+    private static string AllKey(string scope) => $"{CacheKeys.Combos.All}:{scope}";
     private Guid RequireBranchId() => _tenantContext.BranchId ?? throw new InvalidOperationException("An active branch is required.");
 
     private async Task ValidateDependenciesAsync(CreateComboDto dto, Guid branchId, CancellationToken cancellationToken)

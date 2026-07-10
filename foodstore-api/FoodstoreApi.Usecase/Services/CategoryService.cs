@@ -24,7 +24,7 @@ public class CategoryService : ICategoryService
 
     public async Task<IEnumerable<CategoryDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _cache.GetOrSetAsync(AllKey, async () =>
+        return await _cache.GetOrSetAsync(AllKey(_tenantContext.CacheScope), async () =>
         {
             var categories = await _repo.GetAllAsync(cancellationToken);
             return categories.Select(c => new CategoryDto(c.Id, c.Name, c.Description, c.ImageUrl, c.IsActive, c.CreatedAt, c.UpdatedAt, c.CreatedBy, c.UpdatedBy)).ToList();
@@ -41,16 +41,16 @@ public class CategoryService : ICategoryService
     public async Task<CategoryDto> CreateAsync(CreateCategoryDto dto, CancellationToken cancellationToken = default)
     {
         Validate(dto);
-        var entity = new Category { Name = dto.Name, Description = dto.Description, ImageUrl = dto.ImageUrl, IsActive = dto.IsActive, BranchId = RequireBranchId() };
+        var branchId = RequireBranchId();
+        var entity = new Category { Name = dto.Name, Description = dto.Description, ImageUrl = dto.ImageUrl, IsActive = dto.IsActive, BranchId = branchId };
         var created = await _repo.AddAsync(entity, cancellationToken);
-        
+
         if (!string.IsNullOrEmpty(dto.ImageUrl))
         {
             await _mediaService.LinkMediaToEntityAsync(dto.ImageUrl, "category", created.Id);
         }
 
-        await _cache.RemoveAsync(AllKey, cancellationToken);
-        await _cache.RemoveAsync(MenuItemsKey, cancellationToken);
+        await InvalidateListCachesAsync(branchId, cancellationToken);
         return new CategoryDto(created.Id, created.Name, created.Description, created.ImageUrl, created.IsActive, created.CreatedAt, created.UpdatedAt, created.CreatedBy, created.UpdatedBy);
     }
 
@@ -59,14 +59,17 @@ public class CategoryService : ICategoryService
         Validate(dto);
         var existing = await _repo.GetByIdAsync(id, cancellationToken);
         if (existing == null) return false;
-        
+        var branchId = RequireBranchId();
+        if (existing.BranchId != branchId)
+            throw new InvalidOperationException("The category does not belong to the active branch.");
+
         var oldImageUrl = existing.ImageUrl;
 
         existing.Name = dto.Name;
         existing.Description = dto.Description;
         existing.ImageUrl = dto.ImageUrl;
         existing.IsActive = dto.IsActive;
-        
+
         await _repo.UpdateAsync(existing, cancellationToken);
 
         if (!string.IsNullOrEmpty(dto.ImageUrl) && dto.ImageUrl != oldImageUrl)
@@ -74,9 +77,8 @@ public class CategoryService : ICategoryService
             await _mediaService.LinkMediaToEntityAsync(dto.ImageUrl, "category", id);
         }
 
-        await _cache.RemoveAsync(AllKey, cancellationToken);
+        await InvalidateListCachesAsync(branchId, cancellationToken);
         await _cache.RemoveAsync(CacheKeys.Categories.ById(id), cancellationToken);
-        await _cache.RemoveAsync(MenuItemsKey, cancellationToken);
         return true;
     }
 
@@ -84,19 +86,27 @@ public class CategoryService : ICategoryService
     {
         var existing = await _repo.GetByIdAsync(id, cancellationToken);
         if (existing == null) return false;
-        
+        var branchId = RequireBranchId();
+        if (existing.BranchId != branchId)
+            throw new InvalidOperationException("The category does not belong to the active branch.");
+
         await _repo.DeleteAsync(existing, cancellationToken);
         await _mediaService.DeleteMediaByEntityAsync("category", id);
-        
-        await _cache.RemoveAsync(AllKey, cancellationToken);
+
+        await InvalidateListCachesAsync(branchId, cancellationToken);
         await _cache.RemoveAsync(CacheKeys.Categories.ById(id), cancellationToken);
-        await _cache.RemoveAsync(MenuItemsKey, cancellationToken);
         return true;
     }
 
-    private string AllKey => $"{CacheKeys.Categories.All}:{_tenantContext.CacheScope}";
-    private string MenuItemsKey => $"{CacheKeys.MenuItems.All}:{_tenantContext.CacheScope}";
+    private static string AllKey(string scope) => $"{CacheKeys.Categories.All}:{scope}";
+    private static string MenuItemsKey(string scope) => $"{CacheKeys.MenuItems.All}:{scope}";
     private Guid RequireBranchId() => _tenantContext.BranchId ?? throw new InvalidOperationException("An active branch is required.");
+
+    private async Task InvalidateListCachesAsync(Guid branchId, CancellationToken cancellationToken)
+    {
+        await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
+        await _cache.RemoveForBranchScopesAsync(MenuItemsKey, branchId, cancellationToken);
+    }
 
     private static void Validate(CreateCategoryDto dto)
     {

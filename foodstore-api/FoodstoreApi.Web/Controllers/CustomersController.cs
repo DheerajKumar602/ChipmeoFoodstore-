@@ -63,7 +63,7 @@ public class CustomersController : ControllerBase
     public async Task<IActionResult> GetMe()
     {
         var userId = User.GetUserId();
-        var customer = await _customerService.GetCustomerByIdAsync(userId);
+        var customer = await _customerService.GetCurrentCustomerAsync(userId);
         if (customer == null) return ApiResult.NotFound();
         return ApiResult.Success(customer);
     }
@@ -73,7 +73,7 @@ public class CustomersController : ControllerBase
     public async Task<IActionResult> UpdateProfile([FromBody] CustomerUpdateDto dto)
     {
         var userId = User.GetUserId();
-        var customer = await _customerService.UpdateProfileAsync(userId, dto);
+        var customer = await _customerService.UpdateCurrentCustomerAsync(userId, dto);
         if (customer == null) return ApiResult.NotFound();
         return ApiResult.Success(customer);
     }

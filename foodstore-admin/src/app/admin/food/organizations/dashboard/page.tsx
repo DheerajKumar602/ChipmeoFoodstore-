@@ -115,6 +115,13 @@ export default function OrganizationDashboardPage() {
         .catch(() => setMemberships([]));
   }, [organizationId]);
   const organization = organizations.find((item) => item.id === organizationId);
+  // Non-empty JSON that cannot be parsed into a valid week fails validation;
+  // an empty value is allowed (the branch simply has no hours configured).
+  const openingHoursInvalid = (json?: string) => {
+    if (!json?.trim()) return false;
+    const parsed = parseOpeningHours(json);
+    return !parsed || !isValidWeeklyOpeningHours(parsed);
+  };
   function edit(item?: OrganizationBranch) {
     setBranch(item ?? null);
     setForm(
@@ -122,8 +129,9 @@ export default function OrganizationDashboardPage() {
         ? {
             ...item,
             openingHoursJson:
-              item.openingHoursJson ??
-              serializeOpeningHours(defaultWeeklyOpeningHours()),
+              item.openingHoursJson && parseOpeningHours(item.openingHoursJson)
+                ? item.openingHoursJson
+                : serializeOpeningHours(defaultWeeklyOpeningHours()),
           }
         : emptyForm,
     );
@@ -139,8 +147,8 @@ export default function OrganizationDashboardPage() {
       toast.error("VAT rate must be from 0 to 100");
       return;
     }
-    if (!isValidWeeklyOpeningHours(parseOpeningHours(form.openingHoursJson))) {
-      toast.error("Each open day needs a closing time later than its opening time");
+    if (openingHoursInvalid(form.openingHoursJson)) {
+      toast.error("Each open day needs valid, non-identical opening and closing times");
       return;
     }
     setSaving(true);
@@ -176,8 +184,8 @@ export default function OrganizationDashboardPage() {
       toast.error("Company, first branch, and owner login details are required");
       return;
     }
-    if (!isValidWeeklyOpeningHours(parseOpeningHours(organizationForm.openingHoursJson))) {
-      toast.error("Each open day needs a closing time later than its opening time");
+    if (openingHoursInvalid(organizationForm.openingHoursJson)) {
+      toast.error("Each open day needs valid, non-identical opening and closing times");
       return;
     }
     setOrganizationSaving(true);

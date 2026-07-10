@@ -42,7 +42,7 @@ public class SourcesController(ISourceService service, IHubContext<AppHub> hubCo
     public async Task<IActionResult> Create([FromBody] CreateSourceDto dto, CancellationToken cancellationToken)
     {
         var created = await _service.CreateAsync(dto, cancellationToken);
-        await NotifyBranchAsync(dto.BranchId, cancellationToken);
+        await NotifyBranchAsync(cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
@@ -52,7 +52,7 @@ public class SourcesController(ISourceService service, IHubContext<AppHub> hubCo
     {
         var ok = await _service.UpdateAsync(id, dto, cancellationToken);
         if (!ok) return ApiResult.NotFound();
-        await NotifyBranchAsync(dto.BranchId, cancellationToken);
+        await NotifyBranchAsync(cancellationToken);
         return NoContent();
     }
 
@@ -64,7 +64,7 @@ public class SourcesController(ISourceService service, IHubContext<AppHub> hubCo
         {
             var ok = await _service.DeleteAsync(id, cancellationToken);
             if (!ok) return ApiResult.NotFound();
-            await NotifyBranchAsync(null, cancellationToken);
+            await NotifyBranchAsync(cancellationToken);
             return NoContent();
         }
         catch (Exception)
@@ -73,11 +73,12 @@ public class SourcesController(ISourceService service, IHubContext<AppHub> hubCo
         }
     }
 
-    private Task NotifyBranchAsync(Guid? requestedBranchId, CancellationToken cancellationToken)
+    // Source mutations require an active branch (enforced by SourceService), so the
+    // tenant branch is always the one whose clients need the update.
+    private Task NotifyBranchAsync(CancellationToken cancellationToken)
     {
-        var branchId = tenantContext.BranchId ?? requestedBranchId;
-        return branchId.HasValue
-            ? _hubContext.Clients.Group(TenantHubGroups.Branch(branchId.Value)).SendAsync("ReceiveSourceUpdate", cancellationToken)
+        return tenantContext.BranchId is Guid branchId
+            ? _hubContext.Clients.Group(TenantHubGroups.Branch(branchId)).SendAsync("ReceiveSourceUpdate", cancellationToken)
             : Task.CompletedTask;
     }
 }

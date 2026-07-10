@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FoodstoreApi.Usecase.Interfaces;
+using FoodstoreApi.Usecase.Utils;
 using FoodstoreApi.Web.Middleware;
 
 namespace FoodstoreApi.Web.Tenancy;
@@ -31,11 +32,11 @@ public sealed class HttpTenantContext(IHttpContextAccessor httpContextAccessor) 
 
     // A selected branch always defines the request scope, including for platform
     // operators. Platform access is unscoped only when no branch was selected.
-    public string CacheScope => IsSystem
-        ? "system"
-        : BranchId.HasValue
-            ? $"branch:{BranchId.Value:N}"
+    public string CacheScope => BranchId.HasValue
+        ? TenantCacheScopes.Branch(BranchId.Value)
+        : IsSystem
+            ? TenantCacheScopes.System
             : IsPlatformOperator
-                ? "platform"
-                : "unscoped";
+                ? TenantCacheScopes.Platform
+                : TenantCacheScopes.Unscoped;
 }

@@ -28,4 +28,18 @@ public static class DistributedCacheExtensions
 
         return result;
     }
+
+    /// <summary>
+    /// Removes a scope-keyed cache entry for every tenant scope affected by a mutation on
+    /// the given branch (see <see cref="TenantCacheScopes.AffectedBy"/>).
+    /// </summary>
+    public static async Task RemoveForBranchScopesAsync(
+        this IDistributedCache cache,
+        Func<string, string> keyForScope,
+        Guid? branchId,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var scope in TenantCacheScopes.AffectedBy(branchId))
+            await cache.RemoveAsync(keyForScope(scope), cancellationToken);
+    }
 }

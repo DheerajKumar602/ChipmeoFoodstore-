@@ -61,7 +61,7 @@ public class OrdersController(IOrderService service, IHubContext<AppHub> hubCont
     {
         try
         {
-            var employeeId = User.GetUserId();
+            var employeeId = User.GetEmployeeId();
             if (employeeId == Guid.Empty) return Unauthorized();
 
             var updated = await service.UpdateAsync(id, dto, employeeId, cancellationToken);
@@ -81,7 +81,7 @@ public class OrdersController(IOrderService service, IHubContext<AppHub> hubCont
     {
         try
         {
-            var employeeId = User.GetUserId();
+            var employeeId = User.GetEmployeeId();
             var order = await service.ProcessPaymentAsync(id, dto, employeeId != Guid.Empty ? employeeId : null, cancellationToken);
 
             await BroadcastAsync(order.BranchId, "ReceiveOrderUpdate", order, cancellationToken);
@@ -100,7 +100,7 @@ public class OrdersController(IOrderService service, IHubContext<AppHub> hubCont
     {
         try
         {
-            var employeeId = User.GetUserId();
+            var employeeId = User.GetEmployeeId();
             if (employeeId == Guid.Empty) return Unauthorized();
 
             var created = await service.CreateAsync(dto, employeeId, cancellationToken);
@@ -132,7 +132,7 @@ public class OrdersController(IOrderService service, IHubContext<AppHub> hubCont
     {
         try
         {
-            var employeeId = User.GetUserId();
+            var employeeId = User.GetEmployeeId();
             var result = await service.UpdateStatusAsync(id, request.Status, employeeId != Guid.Empty ? employeeId : null, request.PaymentMethod, request.PaymentAmount, cancellationToken);
 
             if (!result) return ApiResult.NotFound();
@@ -170,25 +170,11 @@ public class OrdersController(IOrderService service, IHubContext<AppHub> hubCont
     [Authorize(Roles = "Admin")]
     public async Task<IActionResult> SetUnpaid(Guid id, CancellationToken cancellationToken)
     {
-        try
-        {
-            var order = await service.GetByIdAsync(id, cancellationToken: cancellationToken);
-            if (order == null) return ApiResult.NotFound();
-
-            var employeeId = User.GetUserId();
-            var result = await service.UpdateStatusAsync(id, OrderStatus.Pending, employeeId != Guid.Empty ? employeeId : null, null, null, cancellationToken);
-            if (!result) return ApiResult.BadRequest("Failed to update order status");
-
-            await BroadcastAsync(order.BranchId, "ReceiveOrderUpdate", new { Id = id, Status = OrderStatus.Pending }, cancellationToken);
-            return ApiResult.Success(new { message = "Order set to unpaid successfully" });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, ApiResponse<object>.Failure(new ErrorDetail { Code = "INTERNAL_ERROR", Message = ex.Message }));
-        }
+        return ApiResult.BadRequest("A paid order cannot be reopened. Use the refund workflow to reverse a payment.");
     }
 
     [HttpGet("paged")]
+    [RequirePermission("order.view")]
     public async Task<IActionResult> GetPaged(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,

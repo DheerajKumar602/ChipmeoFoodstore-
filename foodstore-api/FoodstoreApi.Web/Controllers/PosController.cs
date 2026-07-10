@@ -2,11 +2,14 @@
 using FoodstoreApi.Usecase.DTOs.Customer;
 using Microsoft.AspNetCore.Mvc;
 using FoodstoreApi.Web.ApiResponse;
+using FoodstoreApi.Web.Authorization;
+using Microsoft.AspNetCore.Authorization;
 
 namespace FoodstoreApi.Web.Controllers;
 
 [ApiController]
 [Route("api/pos")]
+[Authorize]
 public class PosController(
     ICategoryService categoryService,
     IMenuItemService menuItemService,
@@ -16,6 +19,7 @@ public class PosController(
     ISourceService sourceService) : ControllerBase
 {
     [HttpGet("menu")]
+    [RequirePermission("menu.view")]
     public async Task<IActionResult> GetMenuData(CancellationToken cancellationToken)
     {
         var categories = (await categoryService.GetAllAsync(cancellationToken)).Where(x => x.IsActive == true);
@@ -28,6 +32,7 @@ public class PosController(
     }
 
     [HttpGet("sources")]
+    [RequirePermission("source.view")]
     public async Task<IActionResult> GetSources(CancellationToken cancellationToken)
     {
         var sources = (await sourceService.GetAllAsync(cancellationToken)).Where(x => x.IsActive == true).ToList();

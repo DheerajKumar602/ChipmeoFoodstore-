@@ -93,6 +93,14 @@ public class CustomerService(
         return MapToDto(customer, user);
     }
 
+    public async Task<CustomerDto?> GetCurrentCustomerAsync(Guid userId)
+    {
+        var customer = await _repo.GetByUserIdAsync(userId);
+        if (customer == null) return null;
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        return user is null ? null : MapToDto(customer, user);
+    }
+
     public async Task<CustomerDto?> GetByPhoneAsync(string phone)
     {
         var customer = await _repo.GetByPhoneAsync(phone);
@@ -154,6 +162,12 @@ public class CustomerService(
             await _mediaService.LinkMediaToEntityAsync(dto.AvatarUrl, "customer", customer.Id);
 
         return MapToDto(customer, user);
+    }
+
+    public async Task<CustomerDto?> UpdateCurrentCustomerAsync(Guid userId, CustomerUpdateDto dto)
+    {
+        var customer = await _repo.GetByUserIdAsync(userId);
+        return customer is null ? null : await UpdateProfileAsync(customer.Id, dto);
     }
 
     public async Task<bool> AddPointsAsync(Guid customerId, int points, string? reason = null)
@@ -282,13 +296,18 @@ public class CustomerService(
 
         var all = await _repo.GetUpcomingBirthdaysAsync(today, monthEnd);
 
-        var thisWeek = all.Where(c =>
-        {
-            var b = new DateTime(today.Year, c.Birthday!.Value.Month, c.Birthday!.Value.Day);
-            return b >= today && b < weekEnd.AddDays(1);
-        }).Select(MapToBirthdayDto).ToList();
+        var upcoming = all
+            .Select(customer => new { Customer = customer, Date = GetNextBirthday(customer.Birthday!.Value, today) })
+            .Where(item => item.Date <= monthEnd)
+            .OrderBy(item => item.Date)
+            .ToList();
 
-        var thisMonth = all.Select(MapToBirthdayDto).ToList();
+        var thisWeek = upcoming
+            .Where(item => item.Date <= weekEnd)
+            .Select(item => MapToBirthdayDto(item.Customer))
+            .ToList();
+
+        var thisMonth = upcoming.Select(item => MapToBirthdayDto(item.Customer)).ToList();
 
         return new UpcomingBirthdaysDto
         {
@@ -366,5 +385,17 @@ public class CustomerService(
             Birthday = c.Birthday,
             MembershipLevel = c.MembershipLevel,
         };
+    }
+
+    private static DateTime GetNextBirthday(DateTime birthday, DateTime today)
+    {
+        var day = Math.Min(birthday.Day, DateTime.DaysInMonth(today.Year, birthday.Month));
+        var candidate = new DateTime(today.Year, birthday.Month, day);
+        if (candidate < today)
+        {
+            var nextYearDay = Math.Min(birthday.Day, DateTime.DaysInMonth(today.Year + 1, birthday.Month));
+            candidate = new DateTime(today.Year + 1, birthday.Month, nextYearDay);
+        }
+        return candidate;
     }
 }

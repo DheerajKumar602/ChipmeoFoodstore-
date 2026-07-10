@@ -22,7 +22,7 @@ public class AddonService : IAddonService
 
     public async Task<IEnumerable<AddonDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _cache.GetOrSetAsync(AllKey, async () =>
+        return await _cache.GetOrSetAsync(AllKey(_tenantContext.CacheScope), async () =>
         {
             var addons = await _repository.GetAllAsync(cancellationToken);
             return addons.Select(MapToDto).ToList();
@@ -38,18 +38,18 @@ public class AddonService : IAddonService
     public async Task<AddonDto> CreateAsync(CreateAddonDto dto, CancellationToken cancellationToken = default)
     {
         Validate(dto);
+        var branchId = RequireBranchId();
         var addon = new Addon
         {
             Name = dto.Name,
             Price = dto.Price,
             IsActive = dto.IsActive,
-            BranchId = RequireBranchId(),
+            BranchId = branchId,
 
         };
 
         var created = await _repository.CreateAsync(addon, cancellationToken);
-        await _cache.RemoveAsync(AllKey, cancellationToken);
-        await _cache.RemoveAsync(MenuItemsKey, cancellationToken);
+        await InvalidateListCachesAsync(branchId, cancellationToken);
         return MapToDto(created);
     }
 
@@ -58,6 +58,9 @@ public class AddonService : IAddonService
         Validate(dto);
         var addon = await _repository.GetByIdAsync(id, cancellationToken);
         if (addon == null) return false;
+        var branchId = RequireBranchId();
+        if (addon.BranchId != branchId)
+            throw new InvalidOperationException("The add-on does not belong to the active branch.");
 
         addon.Name = dto.Name;
         addon.Price = dto.Price;
@@ -66,21 +69,25 @@ public class AddonService : IAddonService
         var result = await _repository.UpdateAsync(addon, cancellationToken);
         if (result)
         {
-            await _cache.RemoveAsync(AllKey, cancellationToken);
+            await InvalidateListCachesAsync(branchId, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.Addons.ById(id), cancellationToken);
-            await _cache.RemoveAsync(MenuItemsKey, cancellationToken);
         }
         return result;
     }
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        var addon = await _repository.GetByIdAsync(id, cancellationToken);
+        if (addon == null) return false;
+        var branchId = RequireBranchId();
+        if (addon.BranchId != branchId)
+            throw new InvalidOperationException("The add-on does not belong to the active branch.");
+
         var result = await _repository.DeleteAsync(id, cancellationToken);
         if (result)
         {
-            await _cache.RemoveAsync(AllKey, cancellationToken);
+            await InvalidateListCachesAsync(branchId, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.Addons.ById(id), cancellationToken);
-            await _cache.RemoveAsync(MenuItemsKey, cancellationToken);
         }
         return result;
     }
@@ -100,9 +107,15 @@ public class AddonService : IAddonService
         };
     }
 
-    private string AllKey => $"{CacheKeys.Addons.All}:{_tenantContext.CacheScope}";
-    private string MenuItemsKey => $"{CacheKeys.MenuItems.All}:{_tenantContext.CacheScope}";
+    private static string AllKey(string scope) => $"{CacheKeys.Addons.All}:{scope}";
+    private static string MenuItemsKey(string scope) => $"{CacheKeys.MenuItems.All}:{scope}";
     private Guid RequireBranchId() => _tenantContext.BranchId ?? throw new InvalidOperationException("An active branch is required.");
+
+    private async Task InvalidateListCachesAsync(Guid branchId, CancellationToken cancellationToken)
+    {
+        await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
+        await _cache.RemoveForBranchScopesAsync(MenuItemsKey, branchId, cancellationToken);
+    }
 
     private static void Validate(CreateAddonDto dto)
     {

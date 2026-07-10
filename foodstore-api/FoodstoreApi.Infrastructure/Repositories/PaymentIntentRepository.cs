@@ -23,11 +23,10 @@ public class PaymentIntentRepository(StoreDbContext context) : IPaymentIntentRep
             .FirstOrDefaultAsync(p => p.Id == id, ct);
     }
 
-    public async Task<PaymentIntent?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken ct = default)
+    public async Task<PaymentIntent?> GetByIdempotencyKeyAsync(Guid orderId, string idempotencyKey, CancellationToken ct = default)
     {
         return await _context.PaymentIntents
-            .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(p => p.IdempotencyKey == idempotencyKey, ct);
+            .FirstOrDefaultAsync(p => p.OrderId == orderId && p.IdempotencyKey == idempotencyKey, ct);
     }
 
     public async Task<PaymentIntent?> GetByProviderReferenceAsync(string provider, string providerReference, CancellationToken ct = default)

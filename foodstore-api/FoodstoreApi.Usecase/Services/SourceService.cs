@@ -48,15 +48,17 @@ public class SourceService : ISourceService
         };
 
         var created = await _repository.CreateAsync(source, cancellationToken);
-        await _cache.RemoveAsync(CacheKeys.Sources.AllForScope(_tenantContext.CacheScope), cancellationToken);
+        await _cache.RemoveForBranchScopesAsync(CacheKeys.Sources.AllForScope, branchId, cancellationToken);
         return MapToDto(created);
     }
 
     public async Task<bool> UpdateAsync(Guid id, CreateSourceDto dto, CancellationToken cancellationToken = default)
     {
-        RequireBranchId();
+        var branchId = RequireBranchId();
         var source = await _repository.GetByIdAsync(id, cancellationToken);
         if (source == null) return false;
+        if (source.BranchId != branchId)
+            throw new InvalidOperationException("The order source does not belong to the active branch.");
 
         source.Name = dto.Name;
         source.IsActive = dto.IsActive;
@@ -64,7 +66,7 @@ public class SourceService : ISourceService
         var result = await _repository.UpdateAsync(source, cancellationToken);
         if (result)
         {
-            await _cache.RemoveAsync(CacheKeys.Sources.AllForScope(_tenantContext.CacheScope), cancellationToken);
+            await _cache.RemoveForBranchScopesAsync(CacheKeys.Sources.AllForScope, branchId, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.Sources.ById(id), cancellationToken);
         }
         return result;
@@ -72,11 +74,16 @@ public class SourceService : ISourceService
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        RequireBranchId();
+        var branchId = RequireBranchId();
+        var source = await _repository.GetByIdAsync(id, cancellationToken);
+        if (source == null) return false;
+        if (source.BranchId != branchId)
+            throw new InvalidOperationException("The order source does not belong to the active branch.");
+
         var result = await _repository.DeleteAsync(id, cancellationToken);
         if (result)
         {
-            await _cache.RemoveAsync(CacheKeys.Sources.AllForScope(_tenantContext.CacheScope), cancellationToken);
+            await _cache.RemoveForBranchScopesAsync(CacheKeys.Sources.AllForScope, branchId, cancellationToken);
             await _cache.RemoveAsync(CacheKeys.Sources.ById(id), cancellationToken);
         }
         return result;

@@ -24,7 +24,7 @@ public partial class StoreDbContext : IdentityDbContext<ApplicationUser, Applica
     // selected one. Once X-Branch-ID is supplied, reads must use that same
     // branch scope as mutations.
     public bool BypassTenantFilter => _tenantContext is null
-        || _tenantContext.IsSystem
+        || (_tenantContext.IsSystem && !_tenantContext.BranchId.HasValue)
         || (_tenantContext.IsPlatformOperator && !_tenantContext.BranchId.HasValue);
 
     public virtual DbSet<Employee> Employees => Set<Employee>();
@@ -885,7 +885,7 @@ public partial class StoreDbContext : IdentityDbContext<ApplicationUser, Applica
             entity.Property(e => e.ExpiresAt).HasColumnName("expires_at");
             entity.ConfigureAudit();
 
-            entity.HasIndex(e => e.IdempotencyKey).IsUnique();
+            entity.HasIndex(e => new { e.OrderId, e.IdempotencyKey }).IsUnique();
             entity.HasIndex(e => e.OrderId);
             entity.HasIndex(e => new { e.Provider, e.ProviderReference });
             entity.HasIndex(e => e.BranchId);

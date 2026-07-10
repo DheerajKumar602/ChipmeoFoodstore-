@@ -1,5 +1,6 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using FoodstoreApi.Core.Configuration;
 using FoodstoreApi.Core.Entities;
@@ -19,6 +20,7 @@ public class AuthService(
     SignInManager<ApplicationUser> signInManager,
     IEmployeeRepository employeeRepository,
     IOrganizationRepository organizationRepository,
+    IRefreshTokenRepository refreshTokenRepository,
     IOptions<JwtSettings> jwtOptions) : IAuthService
 {
     private readonly UserManager<ApplicationUser> _userManager = userManager;
@@ -26,6 +28,7 @@ public class AuthService(
     private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
     private readonly IEmployeeRepository _employeeRepository = employeeRepository;
     private readonly IOrganizationRepository _organizationRepository = organizationRepository;
+    private readonly IRefreshTokenRepository _refreshTokenRepository = refreshTokenRepository;
     private readonly JwtSettings _jwtSettings = jwtOptions.Value;
 
     public async Task<LoginResponse?> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
@@ -67,12 +70,19 @@ public class AuthService(
             .ToList();
 
         var token = GenerateJwtToken(user, employee, permissions, isPlatformOperator, organizationRole);
+        var refreshToken = GenerateRefreshToken();
+        await _refreshTokenRepository.AddAsync(new RefreshToken
+        {
+            UserId = user.Id,
+            Token = HashRefreshToken(refreshToken),
+            ExpiresAt = DateTime.UtcNow.AddDays(30)
+        }, cancellationToken);
         var expiresIn = _jwtSettings.ExpiryInHours * 3600;
 
         return new LoginResponse
         {
             Token = token,
-            RefreshToken = null,
+            RefreshToken = refreshToken,
             ExpiresIn = expiresIn,
             User = new UserInfo
             {
@@ -91,9 +101,42 @@ public class AuthService(
         };
     }
 
-    public Task<TokenResponse?> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+    public async Task<TokenResponse?> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
-        throw new NotImplementedException("Refresh token not yet implemented");
+        if (string.IsNullOrWhiteSpace(refreshToken)) return null;
+        var stored = await _refreshTokenRepository.GetActiveAsync(HashRefreshToken(refreshToken), cancellationToken);
+        if (stored is null || stored.User.Banned) return null;
+
+        var employee = await _employeeRepository.GetByUserIdAsync(stored.UserId, cancellationToken);
+        if (employee is null || employee.Status != 1) return null;
+        var role = await _roleManager.FindByIdAsync(employee.RoleId.ToString());
+        var isPlatformOperator = string.Equals(role?.Name, "root", StringComparison.OrdinalIgnoreCase);
+        var organizationRole = "";
+        if (!isPlatformOperator && employee.Branch?.Organization is { IsActive: true } organization)
+        {
+            var membership = await _organizationRepository.GetActiveMembershipAsync(stored.UserId, organization.Id, cancellationToken);
+            if (membership is null) return null;
+            organizationRole = membership.Role;
+        }
+
+        var permissions = role is null
+            ? new List<string>()
+            : (await _roleManager.GetClaimsAsync(role)).Where(claim => claim.Type == "Permission").Select(claim => claim.Value).ToList();
+        var nextRefreshToken = GenerateRefreshToken();
+        await _refreshTokenRepository.RevokeAsync(stored, cancellationToken);
+        await _refreshTokenRepository.AddAsync(new RefreshToken
+        {
+            UserId = stored.UserId,
+            Token = HashRefreshToken(nextRefreshToken),
+            ExpiresAt = DateTime.UtcNow.AddDays(30)
+        }, cancellationToken);
+
+        return new TokenResponse
+        {
+            AccessToken = GenerateJwtToken(stored.User, employee, permissions, isPlatformOperator, organizationRole),
+            RefreshToken = nextRefreshToken,
+            ExpiresIn = _jwtSettings.ExpiryInHours * 3600
+        };
     }
 
     public Task<bool> ValidateTokenAsync(string token, CancellationToken cancellationToken = default)
@@ -207,6 +250,12 @@ public class AuthService(
             UpdatedBy = user.UpdatedBy
         };
     }
+
+    private static string GenerateRefreshToken() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+    private static string HashRefreshToken(string refreshToken) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
 
     private string GenerateJwtToken(ApplicationUser user, Employee employee, List<string> permissions, bool isPlatformOperator, string organizationRole)
     {

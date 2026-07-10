@@ -19,4 +19,16 @@ public static class OrderStatus
         [Paid] = [Preparing, Cancelled],
         [Preparing] = [Served, Paid]
     };
+
+    public static readonly Dictionary<string, List<string>> Transitions = new()
+    {
+        [Pending] = [Paid, Cancelled],
+        [Paid] = [Preparing, Cancelled],
+        [Preparing] = [Served],
+        [Served] = [Completed],
+    };
+
+    public static bool CanTransition(string? from, string to) => from is not null
+        && Transitions.TryGetValue(from, out var allowed)
+        && allowed.Contains(to);
 }

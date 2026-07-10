@@ -2930,7 +2930,7 @@ namespace FoodstoreApi.Infrastructure.Migrations
 
                     b.HasIndex("BranchId");
 
-                    b.HasIndex("IdempotencyKey")
+                    b.HasIndex("OrderId", "IdempotencyKey")
                         .IsUnique();
 
                     b.HasIndex("OrderId");

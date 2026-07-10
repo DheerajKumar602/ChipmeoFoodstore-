@@ -55,7 +55,9 @@ public class AuditSaveChangesInterceptor : SaveChangesInterceptor
             var user = _httpContextAccessor.HttpContext?.User;
             if (user?.Identity?.IsAuthenticated == true)
             {
-                var claim = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+                // Audit columns (e.g. orders.updated_by) reference employees, not users,
+                // so only the EmployeeId claim is a valid value here.
+                var claim = user.FindFirst("EmployeeId");
                 if (claim != null && Guid.TryParse(claim.Value, out var id))
                     return id;
             }

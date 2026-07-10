@@ -58,6 +58,28 @@ public class OrderRepository(StoreDbContext context) : IOrderRepository
         return order;
     }
 
+    public async Task<Order> CreateWithDiscountAsync(Order order, Guid? discountId, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        if (discountId.HasValue)
+        {
+            var consumed = await _context.Discounts
+                .Where(discount => discount.Id == discountId.Value
+                    && discount.IsActive == true
+                    && (discount.UsageLimit == null || (discount.UsedCount ?? 0) < discount.UsageLimit))
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(discount => discount.UsedCount, discount => (discount.UsedCount ?? 0) + 1)
+                    .SetProperty(discount => discount.UpdatedAt, DateTime.UtcNow), cancellationToken);
+            if (consumed != 1)
+                throw new InvalidOperationException("Discount usage limit reached.");
+        }
+
+        _context.Orders.Add(order);
+        await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return order;
+    }
+
     public async Task<bool> UpdateAsync(Order order, CancellationToken cancellationToken = default)
     {
         _context.Orders.Update(order);
@@ -148,6 +170,18 @@ public class OrderRepository(StoreDbContext context) : IOrderRepository
     {
         await _context.OrderStatusHistories.AddAsync(history, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task PersistStatusChangeAsync(Order order, OrderStatusHistory history, Payment? payment = null, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        _context.Orders.Update(order);
+        await _context.OrderStatusHistories.AddAsync(history, cancellationToken);
+        if (payment is not null)
+            await _context.Payments.AddAsync(payment, cancellationToken);
+
+        await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<int> CountActiveOrdersBySourceIdAsync(Guid sourceId, Guid? excludeOrderId = null, CancellationToken cancellationToken = default)

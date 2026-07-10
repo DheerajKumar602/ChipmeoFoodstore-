@@ -29,7 +29,7 @@ public class MenuItemService : IMenuItemService
 
     public async Task<IEnumerable<MenuItemDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        return await _cache.GetOrSetAsync(AllKey, async () =>
+        return await _cache.GetOrSetAsync(AllKey(_tenantContext.CacheScope), async () =>
         {
             var items = await _repo.GetAllAsync(cancellationToken);
             return items.Select(i => new MenuItemDto(
@@ -75,25 +75,25 @@ public class MenuItemService : IMenuItemService
     {
         var branchId = RequireBranchId();
         await ValidateDependenciesAsync(dto, branchId, cancellationToken);
-        var entity = new MenuItem 
-        { 
-            CategoryId = dto.CategoryId, 
+        var entity = new MenuItem
+        {
+            CategoryId = dto.CategoryId,
             BranchId = branchId,
-            Name = dto.Name, 
+            Name = dto.Name,
             Description = dto.Description,
             Price = dto.Price,
             ImageUrl = dto.ImageUrl,
             IsActive = dto.IsActive,
-            MenuItemAddons = dto.AddonIds?.Select(aid => new MenuItemAddon { AddonId = aid, IsActive = true }).ToList() ?? new List<MenuItemAddon>()
+            MenuItemAddons = dto.AddonIds?.Distinct().Select(aid => new MenuItemAddon { AddonId = aid, IsActive = true }).ToList() ?? new List<MenuItemAddon>()
         };
         var created = await _repo.AddAsync(entity, cancellationToken);
-        
+
         if (!string.IsNullOrEmpty(dto.ImageUrl))
         {
             await _mediaService.LinkMediaToEntityAsync(dto.ImageUrl, "menu_item", created.Id);
         }
 
-        await _cache.RemoveAsync(AllKey, cancellationToken);
+        await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
         return new MenuItemDto(
             created.Id, 
             created.CategoryId, 
@@ -133,20 +133,20 @@ public class MenuItemService : IMenuItemService
         {
             existing.MenuItemAddons ??= new List<MenuItemAddon>();
             existing.MenuItemAddons.Clear();
-            foreach (var aid in dto.AddonIds)
+            foreach (var aid in dto.AddonIds.Distinct())
             {
                 existing.MenuItemAddons.Add(new MenuItemAddon { AddonId = aid, IsActive = true });
             }
         }
 
         await _repo.UpdateAsync(existing, cancellationToken);
-        
+
         if (!string.IsNullOrEmpty(dto.ImageUrl) && dto.ImageUrl != oldImageUrl)
         {
             await _mediaService.LinkMediaToEntityAsync(dto.ImageUrl, "menu_item", id);
         }
 
-        await _cache.RemoveAsync(AllKey, cancellationToken);
+        await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
         return true;
     }
 
@@ -154,14 +154,17 @@ public class MenuItemService : IMenuItemService
     {
         var existing = await _repo.GetByIdAsync(id, cancellationToken);
         if (existing == null) return false;
-        
+        var branchId = RequireBranchId();
+        if (existing.BranchId != branchId)
+            throw new InvalidOperationException("The menu item does not belong to the active branch.");
+
         await _repo.DeleteAsync(existing, cancellationToken);
         await _mediaService.DeleteMediaByEntityAsync("menu_item", id);
-        await _cache.RemoveAsync(AllKey, cancellationToken);
+        await _cache.RemoveForBranchScopesAsync(AllKey, branchId, cancellationToken);
         return true;
     }
 
-    private string AllKey => $"{CacheKeys.MenuItems.All}:{_tenantContext.CacheScope}";
+    private static string AllKey(string scope) => $"{CacheKeys.MenuItems.All}:{scope}";
     private Guid RequireBranchId() => _tenantContext.BranchId ?? throw new InvalidOperationException("An active branch is required.");
 
     private async Task ValidateDependenciesAsync(CreateMenuItemDto dto, Guid branchId, CancellationToken cancellationToken)

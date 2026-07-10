@@ -36,15 +36,16 @@ public class PaymentService(
         if (string.IsNullOrWhiteSpace(dto.Phone))
             throw new InvalidOperationException("A customer phone number is required.");
 
-        // Repeated submissions with the same key return the original intent — never a second charge.
-        var existingByKey = await _intentRepo.GetByIdempotencyKeyAsync(idempotencyKey, ct);
-        if (existingByKey is not null)
-            return MapToDto(existingByKey);
-
         var order = await _orderRepo.GetByIdAsync(dto.OrderId, ct)
             ?? throw new InvalidOperationException("Order was not found.");
         if (order.Status != OrderStatus.Pending)
             throw new InvalidOperationException($"Order is not awaiting payment (status: {order.Status}).");
+
+        // Idempotency is scoped to the order. A key from another order must never
+        // disclose or reuse that order's payment intent.
+        var existingByKey = await _intentRepo.GetByIdempotencyKeyAsync(order.Id, idempotencyKey, ct);
+        if (existingByKey is not null)
+            return MapToDto(existingByKey);
 
         // Avoid duplicate STK pushes if an attempt is already in flight for this order.
         var openIntent = await _intentRepo.GetActiveByOrderIdAsync(order.Id, ct);
@@ -59,7 +60,7 @@ public class PaymentService(
             OrderId = order.Id,
             BranchId = order.BranchId,
             Amount = order.TotalAmount ?? 0m,
-            Currency = _options.DefaultCurrency,
+            Currency = order.Branch?.Organization?.CurrencyCode ?? _options.DefaultCurrency,
             Provider = PaymentProviders.IntaSend,
             IdempotencyKey = idempotencyKey,
             Status = PaymentIntentStatus.Created,

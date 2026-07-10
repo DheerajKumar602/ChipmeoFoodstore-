@@ -1,6 +1,7 @@
 ﻿using FoodstoreApi.Usecase.Interfaces;
 using FoodstoreApi.Web.Authorization;
 using FoodstoreApi.Usecase.DTOs.MenuItem;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using Microsoft.AspNetCore.SignalR;
@@ -11,6 +12,7 @@ namespace FoodstoreApi.Web.Controllers;
 
 [ApiController]
 [Route("api/admin/menu-items")]
+[Authorize]
 public class MenuItemsController : ControllerBase
 {
     private readonly IMenuItemService _service;
@@ -83,6 +85,7 @@ public class MenuItemsController : ControllerBase
 
     // POS endpoints for read-only menu (public)
     [HttpGet("/api/pos/menu-items")]
+    [RequirePermission("menu.view")]
     public async Task<IActionResult> PosGetAll(CancellationToken cancellationToken)
     {
         var items = await _service.GetAllAsync(cancellationToken);
@@ -90,6 +93,7 @@ public class MenuItemsController : ControllerBase
     }
 
     [HttpGet("/api/pos/menu-items/{id:guid}")]
+    [RequirePermission("menu.view")]
     public async Task<IActionResult> PosGetById(Guid id, CancellationToken cancellationToken)
     {
         var item = await _service.GetByIdAsync(id, cancellationToken);

@@ -82,17 +82,10 @@ public class CustomerRepository : ICustomerRepository
 
     public async Task<List<Customer>> GetUpcomingBirthdaysAsync(DateTime from, DateTime to)
     {
-        var customers = await _context.Customers
+        return await _context.Customers
             .AsNoTracking()
             .Include(c => c.User)
             .Where(c => c.Birthday != null)
             .ToListAsync();
-
-        return customers.Where(c =>
-        {
-            var b = c.Birthday!.Value;
-            var thisYear = new DateTime(from.Year, b.Month, b.Day);
-            return thisYear >= from.Date && thisYear <= to.Date;
-        }).ToList();
     }
 }
