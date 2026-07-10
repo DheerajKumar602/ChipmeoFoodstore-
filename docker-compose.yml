@@ -49,6 +49,7 @@ services:
   rustfs:
     image: rustfs/rustfs:latest
     container_name: rustfs
+    profiles: [ "s3" ]
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.uploads.rule=PathPrefix(`/uploads`)"
@@ -82,6 +83,10 @@ services:
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${DB_PASSWORD}"
       ConnectionStrings__Redis: "redis:6379"
       Cache__Provider: ${CACHE_PROVIDER:-Redis}
+      Storage__Provider: ${STORAGE_PROVIDER:-AzureBlob}
+      AzureBlob__ConnectionString: ${AZURE_BLOB_CONNECTION_STRING}
+      AzureBlob__Container: ${AZURE_BLOB_CONTAINER:-food-media}
+      AzureBlob__PublicUrl: ${AZURE_BLOB_PUBLIC_URL:-}
       S3__Endpoint: "http://rustfs:9000"
       S3__AccessKey: ${S3_ACCESS_KEY}
       S3__SecretKey: ${S3_SECRET_KEY}
@@ -105,8 +110,6 @@ services:
       db:
         condition: service_healthy
       redis:
-        condition: service_healthy
-      rustfs:
         condition: service_healthy
     networks:
       - app-network

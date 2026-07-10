@@ -7,7 +7,7 @@
 | Environment | Base URL |
 |---|---|
 | **Docker (Traefik)** | `http://api.localhost/v2` |
-| **Local dev** | `https://localhost:7152/v2` |
+| **Local dev** | `http://localhost:5142/v2` |
 
 ## Response Envelope
 
@@ -136,7 +136,7 @@ Authorization: Bearer <jwt_token>
 | Resource | Route Prefix | Permission |
 |---|---|---|
 | Categories | `/v2/api/admin/categories` | `category.*` |
-| Menu Items | `/v2/api/admin/menuitems` | `menu.*` |
+| Menu Items | `/v2/api/admin/menu-items` | `menu.*` |
 | Addons | `/v2/api/admin/addons` | `addon.*` |
 | Combos | `/v2/api/admin/combos` | `menu.*` |
 | Discounts | `/v2/api/admin/discounts` | `discount.*` |
@@ -240,12 +240,12 @@ Authorization: Bearer <jwt_token>
 | `POST` | `/v2/api/customers/login` | Login | None |
 | `GET` | `/v2/api/customers/me` | Get profile | Customer |
 | `PUT` | `/v2/api/customers/me` | Update profile | Customer |
-| `GET` | `/v2/api/customers/lookup/{phone}` | POS phone lookup | Employee |
-| `GET` | `/v2/api/customers` | List all (admin) | Employee |
-| `GET` | `/v2/api/customers/{id}` | Get by ID | Employee |
-| `POST` | `/v2/api/customers` | Create (admin) | Employee |
-| `PUT` | `/v2/api/customers/{id}` | Update | Employee |
-| `DELETE` | `/v2/api/customers/{id}` | Delete | Employee |
+| `GET` | `/v2/api/admin/customers/lookup/{phone}` | POS phone lookup | Employee |
+| `GET` | `/v2/api/admin/customers` | List all (admin) | Employee |
+| `GET` | `/v2/api/admin/customers/{id}` | Get by ID | Employee |
+| `POST` | `/v2/api/admin/customers` | Create (admin) | Employee |
+| `PUT` | `/v2/api/admin/customers/{id}` | Update | Employee |
+| `DELETE` | `/v2/api/admin/customers/{id}` | Delete | Employee |
 | `POST` | `/v2/api/admin/customers/{id}/add-points` | Add points + reason | `customer.edit` |
 | `GET` | `/v2/api/admin/customers/{id}/orders` | Customer order history | `customer.view` |
 | `GET` | `/v2/api/admin/customers/birthdays` | Upcoming birthdays (this week/month) | `customer.view` |

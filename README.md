@@ -105,7 +105,7 @@ Foodstore is a production-ready restaurant management platform designed for smal
 |---|---|
 | **Core** | .NET 10, EF Core Abstractions |
 | **Usecase** | BCrypt, JWT, ML.NET, StackExchangeRedis |
-| **Infrastructure** | EF Core (PostgreSQL/Npgsql), AWS S3 SDK, Redis |
+| **Infrastructure** | EF Core (PostgreSQL/Npgsql), Azure Blob + AWS S3 SDKs, Redis |
 | **Web** | ASP.NET Core, SignalR, JWT Bearer, Rate Limiting |
 
 ### Database
@@ -117,8 +117,9 @@ Foodstore is a production-ready restaurant management platform designed for smal
 - **Redis 8** — distributed cache (replaces legacy `IMemoryCache`)
 
 ### Media Storage
-- **RustFS** (S3-compatible object storage)
-- **AWS SDK for .NET** (`AWSSDK.S3`) for S3 API calls
+- **Azure Blob Storage** is the default provider (`Storage__Provider=AzureBlob`)
+- **RustFS/S3** remains available as a configurable fallback (`Storage__Provider=S3`)
+- Provider credentials are supplied only through environment variables
 
 ### Reverse Proxy
 - **Traefik** (latest) — single entry point, routes `/api/*` & `/hubs/*` to API, everything else to webapp
@@ -149,7 +150,7 @@ Internet (port 80)
 The backend follows **Clean Architecture** with 4 layers:
 1. **Core** — domain entities (no dependencies)
 2. **Usecase** — business logic, DTOs, service interfaces
-3. **Infrastructure** — EF Core DbContext, repositories, S3, Redis
+3. **Infrastructure** — EF Core DbContext, repositories, Azure Blob/S3, Redis
 4. **Web** — controllers, middleware, SignalR hub
 
 ## Project Structure
@@ -159,7 +160,7 @@ ChipmeoFoodstore/
 ├── foodstore-api/                   # Backend (.NET 10)
 │   ├── FoodstoreApi.Core/           #   Domain entities (30+ entities)
 │   ├── FoodstoreApi.Usecase/        #   Business logic & DTOs
-│   ├── FoodstoreApi.Infrastructure/ #   EF Core, S3, Redis, Migrations
+│   ├── FoodstoreApi.Infrastructure/ #   EF Core, Azure Blob/S3, Redis, Migrations
 │   ├── Dockerfile                  #   Docker image
 │   └── FoodstoreApi.Web/            #   25 API controllers, hubs
 ├── foodstore-store/                 # POS & Kitchen (SvelteKit)
@@ -227,7 +228,7 @@ docker compose up -d db redis rustfs
 
 # Terminal 2 — Backend API
 cd foodstore-api
-dotnet run --project FoodstoreApi.Web   # https://localhost:7152
+dotnet run --project FoodstoreApi.Web --launch-profile http   # http://localhost:5142
 
 # Terminal 3 — foodstore-store
 cd foodstore-store
@@ -241,6 +242,17 @@ npm install && npm run dev              # http://localhost:3000
 cd foodstore-landingpage
 npm install && npm run dev              # http://localhost:4321
 ```
+
+For local development, copy the public store values into the ignored repository-root
+`.env.local`, and set `foodstore-admin/.env.local` to:
+
+```env
+API_PROXY_URL=http://localhost:5142/v2
+```
+
+The store calls `http://localhost:5142/v2` directly. The admin browser calls the
+same-origin `/api/proxy` route, which Next.js forwards to the API. SignalR remains
+at `/hubs/app` and is not under the `/v2` prefix.
 
 ### 3. Build Docker Images
 ```bash
@@ -256,7 +268,12 @@ POSTGRES_USER=foodstore
 POSTGRES_DB=foodstore_shop
 DB_PASSWORD=your_password_here
 
-# S3 (RustFS)
+# Object storage (Azure Blob default)
+STORAGE_PROVIDER=AzureBlob
+AZURE_BLOB_CONNECTION_STRING=your_connection_string_here
+AZURE_BLOB_CONTAINER=food-media
+
+# Optional S3/RustFS fallback
 S3_ACCESS_KEY=foodstore
 S3_SECRET_KEY=your_secret_here
 S3_BUCKET=food-media
@@ -264,8 +281,9 @@ S3_BUCKET=food-media
 # JWT
 JWT_SECRET=your_jwt_secret_here
 
-# Frontend
-PUBLIC_API_URL=https://localhost:7152/v2
+# Frontend (Docker/Traefik browser URL)
+PUBLIC_API_URL=http://api.localhost/v2
+API_INTERNAL_URL=http://api:8080/v2
 ```
 
 ### Backend (`appsettings.json`)
@@ -278,7 +296,7 @@ Settings are overridden by environment variables in Docker (via `docker-compose.
 | **traefik** | `traefik:latest` | `:8080` (web) | — |
 | **db** | `postgres:18-alpine` | `:5432` | — |
 | **redis** | `redis:8-alpine` | `:6379` | — |
-| **rustfs** | `rustfs/rustfs:latest` | `:9000` (S3) | uploads.localhost |
+| **rustfs** (optional `s3` profile) | `rustfs/rustfs:latest` | `:9000` (S3) | uploads.localhost |
 | **api** | `chipmeofoodstore-api` (build) | `:8080` | api.localhost |
 | **store** | `foodstore-store` (build) | `:3000` | store.localhost |
 | **admin** | `foodstore-admin` (build) | `:3000` | admin.localhost |
@@ -288,6 +306,7 @@ Settings are overridden by environment variables in Docker (via `docker-compose.
 
 Next.js admin routes all API calls through a proxy:
 - `/api/proxy/:path*` → `http://api:8080/v2/api/:path*`
+- `/api/proxy/hubs/:path*` → `http://api:8080/hubs/:path*`
 - `/api/proxy/hubs/:path*` → `http://api:8080/hubs/:path*` (SignalR)
 
 ## Deployment

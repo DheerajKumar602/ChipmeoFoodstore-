@@ -31,7 +31,7 @@
 
 ## Key rotation
 
-1. Create the new JWT, database, S3, provider, or webhook secret in the environment secret store.
+1. Create the new JWT, database, object-storage, provider, or webhook secret in the environment secret store.
 2. Deploy consumers that accept the overlap where supported, switch producers, verify health and callbacks, then revoke the old key.
 3. Never place the secret in source, logs, tickets, screenshots, or chat. Record only secret identifier, owner, and rotation date.
 

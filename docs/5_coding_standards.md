@@ -1479,11 +1479,11 @@ import { Plus } from "lucide-react";
 
 - Use `fetch` directly (no Axios needed — Next.js extends `fetch` with caching)
 - Server Components: `fetch()` directly in the component or Server Action
-- Client Components: use a thin API utility wrapper that reads `NEXT_PUBLIC_API_URL`
+- Client Components: call the same-origin `/api/proxy` route; only the Next.js server reads `API_PROXY_URL`
 
 ```typescript
 // src/lib/api.ts — client-side API helper
-const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_URL = '/api/proxy';
 
 export async function apiGet<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {

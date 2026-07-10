@@ -76,7 +76,8 @@ ChipmeoFoodstore/
 │   │   ├── Data/                         #   EF Core DbContext + Configurations + Migrations
 │   │   ├── Repositories/                 #   23 repository implementations
 │   │   │   ├── ...                       #     + EInvoiceRepository
-│   │   ├── Handlers/                     #   Media upload handler (S3/AWS SDK)
+│   │   ├── Handlers/                     #   Media upload orchestration
+│   │   ├── Storage/                      #   Azure Blob (default) + S3 adapters
 │   │   ├── Caching/                      #   Redis caching implementation
 │   │   └── Extensions/                   #   DI registration
 │   │
@@ -273,11 +274,13 @@ ChipmeoFoodstore/
 
 ### 4. Media Upload Flow
 
+Azure Blob is the default object-storage provider. Set `Storage:Provider=S3` to use the retained S3/RustFS adapter.
+
 ```
 ┌──────────┐     ┌──────────┐     ┌──────────────────┐     ┌──────────────────────────┐
-│   UI     │     │ Traefik  │     │  FoodstoreApi.Web │     │  RustFS (S3 Object Store)│
+│   UI     │     │ Traefik  │     │  FoodstoreApi.Web │     │ Azure Blob / S3 Storage │
 ├──────────┤     ├──────────┤     ├──────────────────┤     ├──────────────────────────┤
-│  POST/   │────►│ :80/     │────►│  /api/media/     │────►│  PutObjectAsync (AWS SDK)│
+│  POST/   │────►│ :80/     │────►│  /api/media/     │────►│  Provider SDK upload     │
 │  upload  │     │ /api/*   │     │  upload           │     │  Validate & save         │
 │          │     │          │     │                   │◄────│  Return public URL      │
 │          │◄────│          │◄────│  {id, url}       │     │                          │
@@ -370,7 +373,7 @@ Permissions follow `"{module}.{action}"`: `menu.view`, `blog.create`, `crm.view`
 - Supports multiple providers via factory pattern (`IEInvoiceProviderFactory`)
 - Provider config stored as JSON in `e_invoice_providers` table
 - Global settings: auto-issue flag, default template/serial, digital signature
-- PDF/XML invoice files stored on RustFS S3
+- PDF/XML invoice files use the configured object-storage provider (Azure Blob by default)
 - 5 RBAC permissions: `einvoice.view`, `.providers`, `.issue`, `.cancel`, `.settings`
 
 ---
@@ -381,7 +384,7 @@ Permissions follow `"{module}.{action}"`: `menu.view`, `blog.create`, `crm.view`
 |---|---|
 | **Clean Architecture** | Isolates business rules from frameworks; swappable DB/UI |
 | **RBAC with flat permissions** | Simpler than hierarchical roles; each action explicitly checked |
-| **RustFS for media** | S3-compatible object storage (MinIO/RustFS/Garage) via AWS SDK |
+| **Pluggable media storage** | Azure Blob is the default; S3-compatible RustFS remains available via configuration |
 | **SignalR + MessagePack** | Binary protocol reduces payload size for real-time updates |
 | **TipTap for blog editor** | HTML output (compatible with Astro `set:html`), extensible |
 | **Better Auth BFF** | HttpOnly cookie, no client-side token exposure |

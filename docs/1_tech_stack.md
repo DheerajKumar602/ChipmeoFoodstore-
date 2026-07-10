@@ -86,7 +86,7 @@ FoodstoreApi.Infrastructure
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.2 | PostgreSQL EF Core provider |
 | Microsoft.Extensions.Caching.StackExchangeRedis | 10.0.9 | Redis distributed cache client |
 | AWSSDK.S3 | 4.0.25.2 | AWS S3 SDK for object storage |
-| AWSSDK.Extensions.NETCore.Setup | 4.0.4.10 | S3 DI integration |
+| Azure.Storage.Blobs | 12.29.1 | Default Azure Blob object storage provider |
 | Microsoft.EntityFrameworkCore.Tools | 10.0.9 | EF Core CLI tooling (migrations) |
 
 ### Web Layer
@@ -147,7 +147,7 @@ Business + CMS (22+ tables) ───  Menu, orders, payments, blog, media
 - `status` enum-style string columns (order status flow: `pending → confirmed → preparing → ready → served → paid → cancelled`)
 - UUID primary keys on all tables (`gen_random_uuid()`)
 - Many-to-many via junction tables: `menu_item_addons`, `role_permissions`, `blog_post_categories`, `blog_post_tags`
-- Entity image URLs stored as strings (images hosted on RustFS S3)
+- Entity image URLs stored as strings (Azure Blob by default; S3-compatible storage supported)
 - SEO metadata stored directly on `blog_posts` table
 - Order-payment relationship: 1 order has many payments (supports split payments)
 - RBAC: roles → role_permissions → permissions (flat list of `"module.action"` strings), `is_system` flag prevents deletion of built-in roles
@@ -162,12 +162,12 @@ Business + CMS (22+ tables) ───  Menu, orders, payments, blog, media
 | Authentication (API) | JWT (HS256, access + refresh tokens) |
 | Authentication (Admin) | Better Auth (Next.js BFF) with Drizzle ORM — session cookies, HttpOnly, no client token exposure |
 | Authorization | Custom permission-based RBAC with claims |
-| Media Storage | RustFS (S3-compatible object storage) via AWS SDK |
+| Media Storage | Azure Blob by default via Azure SDK; RustFS/S3 remains configurable via AWS SDK |
 | ML | ML.NET SSA forecasting + co-occurrence recommendations |
 | E-Invoice | Multi-provider via factory pattern (Viettel, MISA) with `IEInvoiceProvider` abstraction |
 | File Validation | Server-side MIME type + extension check |
 | Deployment | Docker Compose (8 services) |
-| Proxy | Vite dev proxy (localhost:5173 → localhost:7152) |
+| Local API | Store browser → localhost:5142; Next.js `/api/proxy` → localhost:5142 |
 
 ## Landing Page — foodstore-landingpage (Astro)
 

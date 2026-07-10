@@ -28,6 +28,9 @@ build/
 
 # OS
 .DS_Store
+
+# SSL certificates
+*.pem
 Thumbs.db
 
 # Logs

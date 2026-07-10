@@ -8,7 +8,7 @@
 
 ## Required environment separation
 
-Create separate Docker/managed-service environments for development, staging, sandbox, pilot, and production. Each must have its own PostgreSQL database, Redis instance, S3 bucket, JWT secret, IntaSend credentials, callback URL, and admin proxy URL. Set these only through the deployment secret store or environment; do not commit them.
+Create separate Docker/managed-service environments for development, staging, sandbox, pilot, and production. Each must have its own PostgreSQL database, Redis instance, object-storage container/bucket, JWT secret, IntaSend credentials, callback URL, and admin proxy URL. Set these only through the deployment secret store or environment; do not commit them.
 
 ## Deployment checklist
 

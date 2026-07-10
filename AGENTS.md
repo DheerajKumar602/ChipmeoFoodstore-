@@ -36,7 +36,7 @@ Before any code generation, refactoring, or answering questions:
 - Business logic trong Usecase Services, không trong Controllers
 - Register DI trong mỗi layer: `Extensions/DependencyInjection.cs`
 - Endpoints yêu cầu `[RequirePermission("module.action")]` ngoại trừ auth/public
-- S3 config đọc từ env var `S3:AccessKey`, `S3:SecretKey` — không hardcode trong `appsettings.json`
+- Object storage mặc định là Azure Blob (`Storage:Provider=AzureBlob`); S3 vẫn được hỗ trợ. Mọi credential chỉ đọc từ environment variables, không hardcode trong `appsettings.json`.
 
 ### Next.js / Admin (foodstore-admin)
 - Default Server Components — `"use client"` chỉ khi cần
