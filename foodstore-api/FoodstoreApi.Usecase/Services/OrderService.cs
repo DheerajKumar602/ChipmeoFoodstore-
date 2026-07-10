@@ -49,7 +49,7 @@ public class OrderService(
     public async Task<OrderDto> CreateAsync(CreateOrderDto dto, Guid employeeId, CancellationToken cancellationToken = default)
     {
         var now = DateTime.UtcNow;
-        if (!_tenantContext.IsSystem && !_tenantContext.IsPlatformOperator && !_tenantContext.BranchId.HasValue)
+        if (!_tenantContext.IsSystem && !_tenantContext.BranchId.HasValue)
             throw new InvalidOperationException("An active branch is required to create an order.");
 
         var source = dto.SourceId.HasValue

@@ -80,6 +80,7 @@ public class MenuItemService : IMenuItemService
             CategoryId = dto.CategoryId, 
             BranchId = branchId,
             Name = dto.Name, 
+            Description = dto.Description,
             Price = dto.Price,
             ImageUrl = dto.ImageUrl,
             IsActive = dto.IsActive,
@@ -114,12 +115,16 @@ public class MenuItemService : IMenuItemService
     {
         var existing = await _repo.GetByIdAsync(id, cancellationToken);
         if (existing == null) return false;
-        await ValidateDependenciesAsync(dto, RequireBranchId(), cancellationToken);
+        var branchId = RequireBranchId();
+        if (existing.BranchId != branchId)
+            throw new InvalidOperationException("The menu item does not belong to the active branch.");
+        await ValidateDependenciesAsync(dto, branchId, cancellationToken);
         
         var oldImageUrl = existing.ImageUrl;
 
         existing.CategoryId = dto.CategoryId;
         existing.Name = dto.Name;
+        existing.Description = dto.Description;
         existing.Price = dto.Price;
         existing.ImageUrl = dto.ImageUrl;
         existing.IsActive = dto.IsActive;
@@ -169,14 +174,18 @@ public class MenuItemService : IMenuItemService
             throw new InvalidOperationException("A category is required for a menu item.");
 
         var category = await _categoryRepository.GetByIdAsync(dto.CategoryId.Value, cancellationToken);
-        if (category is null || category.BranchId != branchId)
-            throw new InvalidOperationException("The selected category does not belong to the active branch.");
+        if (category is null)
+            throw new InvalidOperationException($"Category '{dto.CategoryId}' does not exist or does not belong to the active branch '{branchId}'.");
+        if (category.BranchId != branchId)
+            throw new InvalidOperationException($"Category '{category.Name}' ({dto.CategoryId}) does not belong to the active branch '{branchId}'.");
 
         foreach (var addonId in dto.AddonIds?.Distinct() ?? [])
         {
             var addon = await _addonRepository.GetByIdAsync(addonId, cancellationToken);
-            if (addon is null || addon.BranchId != branchId)
-                throw new InvalidOperationException("Each selected add-on must belong to the active branch.");
+            if (addon is null)
+                throw new InvalidOperationException($"Add-on '{addonId}' does not exist or does not belong to the active branch '{branchId}'.");
+            if (addon.BranchId != branchId)
+                throw new InvalidOperationException($"Add-on '{addon.Name}' ({addonId}) does not belong to the active branch '{branchId}'.");
         }
     }
 }

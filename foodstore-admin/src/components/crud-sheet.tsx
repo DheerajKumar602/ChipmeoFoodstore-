@@ -50,7 +50,7 @@ export function CrudSheet({
           </Button>
         </SheetTrigger>
       )}
-      <SheetContent side="right" className="w-full border-l-border/80 bg-card p-0 sm:max-w-xl">
+      <SheetContent side="right" className="!w-screen !max-w-none border-l-border/80 bg-card p-0 sm:!w-[min(90vw,56rem)]">
         <SheetHeader className="border-b border-border/70 px-6 py-5">
           <SheetTitle>{title}</SheetTitle>
           {description && <SheetDescription>{description}</SheetDescription>}

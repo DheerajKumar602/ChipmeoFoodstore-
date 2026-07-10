@@ -29,11 +29,13 @@ public sealed class HttpTenantContext(IHttpContextAccessor httpContextAccessor) 
     // Work performed outside an HTTP request (migrations, seeders, and trusted workers) is platform-owned.
     public bool IsSystem => _user is null;
 
+    // A selected branch always defines the request scope, including for platform
+    // operators. Platform access is unscoped only when no branch was selected.
     public string CacheScope => IsSystem
         ? "system"
-        : IsPlatformOperator
-            ? "platform"
-            : BranchId.HasValue
-                ? $"branch:{BranchId.Value:N}"
+        : BranchId.HasValue
+            ? $"branch:{BranchId.Value:N}"
+            : IsPlatformOperator
+                ? "platform"
                 : "unscoped";
 }

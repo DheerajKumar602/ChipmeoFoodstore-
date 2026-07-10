@@ -73,8 +73,9 @@ export default function ProductsPage() {
 
   const openEdit = (item: MenuItem) => {
     setEditing(item)
+    const categoryExists = categories.some((c) => c.id === item.categoryId)
     setFormName(item.name); setFormDescription(item.description ?? "")
-    setFormPrice(item.price); setFormCategoryId(item.categoryId)
+    setFormPrice(item.price); setFormCategoryId(categoryExists ? item.categoryId : "")
     setFormImageUrl(item.imageUrl ?? null); setFormIsActive(item.isActive)
     setFormAddonIds(item.addons?.map((a) => a.id) ?? [])
     setSheetOpen(true)

@@ -37,11 +37,7 @@ public class SourceService : ISourceService
 
     public async Task<SourceDto> CreateAsync(CreateSourceDto dto, CancellationToken cancellationToken = default)
     {
-        var branchId = _tenantContext.IsPlatformOperator || _tenantContext.IsSystem
-            ? dto.BranchId
-            : _tenantContext.BranchId;
-        if (!branchId.HasValue)
-            throw new InvalidOperationException("An active branch is required to create an order source.");
+        var branchId = RequireBranchId();
 
         var source = new Source
         {
@@ -58,12 +54,11 @@ public class SourceService : ISourceService
 
     public async Task<bool> UpdateAsync(Guid id, CreateSourceDto dto, CancellationToken cancellationToken = default)
     {
+        RequireBranchId();
         var source = await _repository.GetByIdAsync(id, cancellationToken);
         if (source == null) return false;
 
         source.Name = dto.Name;
-        if (_tenantContext.IsPlatformOperator || _tenantContext.IsSystem)
-            source.BranchId = dto.BranchId ?? source.BranchId;
         source.IsActive = dto.IsActive;
 
         var result = await _repository.UpdateAsync(source, cancellationToken);
@@ -77,6 +72,7 @@ public class SourceService : ISourceService
 
     public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
+        RequireBranchId();
         var result = await _repository.DeleteAsync(id, cancellationToken);
         if (result)
         {
@@ -99,4 +95,7 @@ public class SourceService : ISourceService
             UpdatedBy = source.UpdatedBy
         };
     }
+
+    private Guid RequireBranchId() => _tenantContext.BranchId
+        ?? throw new InvalidOperationException("An active branch is required to manage an order source.");
 }

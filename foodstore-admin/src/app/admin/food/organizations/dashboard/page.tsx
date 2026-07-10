@@ -17,6 +17,14 @@ import {
 } from "@/components/ui/breadcrumb";
 import { CrudSheet } from "@/components/crud-sheet";
 import {
+  formatOpeningHours,
+  isValidWeeklyOpeningHours,
+  OpeningHoursEditor,
+  parseOpeningHours,
+  serializeOpeningHours,
+  defaultWeeklyOpeningHours,
+} from "@/components/opening-hours-editor";
+import {
   organizationService,
   type BranchInput,
   type OrganizationOnboardingInput,
@@ -34,7 +42,7 @@ const emptyForm: BranchInput = {
   address: "",
   city: "",
   phone: "",
-  openingHoursJson: "",
+  openingHoursJson: serializeOpeningHours(defaultWeeklyOpeningHours()),
   taxSettingsJson: "",
   kitchenRouting: "",
   isActive: true,
@@ -49,6 +57,7 @@ const emptyOrganizationForm: OrganizationOnboardingInput = {
   address: "",
   city: "",
   phone: "",
+  openingHoursJson: serializeOpeningHours(defaultWeeklyOpeningHours()),
   ownerFullName: "",
   ownerUsername: "",
   ownerPassword: "",
@@ -108,7 +117,16 @@ export default function OrganizationDashboardPage() {
   const organization = organizations.find((item) => item.id === organizationId);
   function edit(item?: OrganizationBranch) {
     setBranch(item ?? null);
-    setForm(item ? { ...item } : emptyForm);
+    setForm(
+      item
+        ? {
+            ...item,
+            openingHoursJson:
+              item.openingHoursJson ??
+              serializeOpeningHours(defaultWeeklyOpeningHours()),
+          }
+        : emptyForm,
+    );
     setVatRate(vatRateOf(item?.taxSettingsJson));
     setOpen(true);
   }
@@ -119,6 +137,10 @@ export default function OrganizationDashboardPage() {
     }
     if (!Number.isFinite(vatRate) || vatRate < 0 || vatRate > 100) {
       toast.error("VAT rate must be from 0 to 100");
+      return;
+    }
+    if (!isValidWeeklyOpeningHours(parseOpeningHours(form.openingHoursJson))) {
+      toast.error("Each open day needs a closing time later than its opening time");
       return;
     }
     setSaving(true);
@@ -152,6 +174,10 @@ export default function OrganizationDashboardPage() {
     ];
     if (required.some((value) => !value.trim())) {
       toast.error("Company, first branch, and owner login details are required");
+      return;
+    }
+    if (!isValidWeeklyOpeningHours(parseOpeningHours(organizationForm.openingHoursJson))) {
+      toast.error("Each open day needs a closing time later than its opening time");
       return;
     }
     setOrganizationSaving(true);
@@ -241,6 +267,7 @@ export default function OrganizationDashboardPage() {
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 <p>{item.address || "No address configured"}</p>
+                <p>{formatOpeningHours(parseOpeningHours(item.openingHoursJson))}</p>
                 <p>VAT: {vatRateOf(item.taxSettingsJson)}%</p>
                 <p>Kitchen: {item.kitchenRouting || "Default routing"}</p>
                 <p
@@ -400,20 +427,10 @@ export default function OrganizationDashboardPage() {
               onChange={(event) => setVatRate(Number(event.target.value))}
             />
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="openingHoursJson">
-              Opening hours (JSON object)
-            </Label>
-            <textarea
-              id="openingHoursJson"
-              className="min-h-24 rounded-md border bg-background p-3 font-mono text-sm"
-              value={form.openingHoursJson ?? ""}
-              placeholder={'{"monday":"08:00-22:00"}'}
-              onChange={(event) =>
-                setForm({ ...form, openingHoursJson: event.target.value })
-              }
-            />
-          </div>
+          <OpeningHoursEditor
+            value={form.openingHoursJson}
+            onChange={(openingHoursJson) => setForm({ ...form, openingHoursJson })}
+          />
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -463,6 +480,12 @@ export default function OrganizationDashboardPage() {
               />
             </div>
           ))}
+          <OpeningHoursEditor
+            value={organizationForm.openingHoursJson}
+            onChange={(openingHoursJson) =>
+              setOrganizationForm({ ...organizationForm, openingHoursJson })
+            }
+          />
           <div className="border-t pt-4">
             <p className="font-medium">Company owner login</p>
             <p className="mt-1 text-sm text-muted-foreground">

@@ -75,7 +75,7 @@ public class SourcesController(ISourceService service, IHubContext<AppHub> hubCo
 
     private Task NotifyBranchAsync(Guid? requestedBranchId, CancellationToken cancellationToken)
     {
-        var branchId = tenantContext.IsPlatformOperator ? requestedBranchId : tenantContext.BranchId;
+        var branchId = tenantContext.BranchId ?? requestedBranchId;
         return branchId.HasValue
             ? _hubContext.Clients.Group(TenantHubGroups.Branch(branchId.Value)).SendAsync("ReceiveSourceUpdate", cancellationToken)
             : Task.CompletedTask;

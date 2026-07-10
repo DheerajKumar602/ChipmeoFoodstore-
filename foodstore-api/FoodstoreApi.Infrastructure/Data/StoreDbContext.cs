@@ -20,7 +20,12 @@ public partial class StoreDbContext : IdentityDbContext<ApplicationUser, Applica
     }
 
     public Guid? CurrentBranchId => _tenantContext?.BranchId;
-    public bool BypassTenantFilter => _tenantContext is null || _tenantContext.IsSystem || _tenantContext.IsPlatformOperator;
+    // Platform operators may work across all branches only when they have not
+    // selected one. Once X-Branch-ID is supplied, reads must use that same
+    // branch scope as mutations.
+    public bool BypassTenantFilter => _tenantContext is null
+        || _tenantContext.IsSystem
+        || (_tenantContext.IsPlatformOperator && !_tenantContext.BranchId.HasValue);
 
     public virtual DbSet<Employee> Employees => Set<Employee>();
     public virtual DbSet<Organization> Organizations => Set<Organization>();

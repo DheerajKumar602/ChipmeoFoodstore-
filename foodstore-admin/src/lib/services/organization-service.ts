@@ -28,6 +28,9 @@ export type OrganizationInput = {
   address?: string;
   city?: string;
   phone?: string;
+  openingHoursJson?: string;
+  taxSettingsJson?: string;
+  kitchenRouting?: string;
 };
 
 export type OrganizationOnboardingInput = OrganizationInput & {
