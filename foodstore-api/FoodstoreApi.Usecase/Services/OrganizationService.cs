@@ -1,11 +1,20 @@
 using FoodstoreApi.Core.Entities;
+using FoodstoreApi.Core.Entities.Identity;
+using FoodstoreApi.Core.Constants;
 using FoodstoreApi.Usecase.DTOs.Organization;
 using FoodstoreApi.Usecase.Interfaces;
+using FoodstoreApi.Usecase.Utils;
+using Microsoft.AspNetCore.Identity;
 using System.Text.Json;
 
 namespace FoodstoreApi.Usecase.Services;
 
-public class OrganizationService(IOrganizationRepository repository) : IOrganizationService
+public class OrganizationService(
+    IOrganizationRepository repository,
+    IEmployeeRepository employeeRepository,
+    UserManager<ApplicationUser> userManager,
+    RoleManager<ApplicationRole> roleManager,
+    ITransactionManager transactionManager) : IOrganizationService
 {
     public async Task<IReadOnlyList<OrganizationDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
         (await repository.GetAllAsync(cancellationToken)).Select(Map).ToList();
@@ -47,6 +56,58 @@ public class OrganizationService(IOrganizationRepository repository) : IOrganiza
         }
 
         return Map(await repository.CreateAsync(organization, cancellationToken));
+    }
+
+    public async Task<OrganizationOnboardingResponse> OnboardAsync(OnboardOrganizationRequest request, CancellationToken cancellationToken = default)
+    {
+        ValidateNameAndCode(request.Name, request.Slug, request.PrimaryBranchName, request.PrimaryBranchCode);
+        ValidateBranchSettings(request.OpeningHoursJson, request.TaxSettingsJson, request.KitchenRouting);
+        if (string.IsNullOrWhiteSpace(request.OwnerFullName) || string.IsNullOrWhiteSpace(request.OwnerUsername) || string.IsNullOrWhiteSpace(request.OwnerPassword))
+            throw new InvalidOperationException("Owner name, username, and password are required.");
+
+        var slug = request.Slug.Trim().ToLowerInvariant();
+        var username = UsernameHelper.Normalize(request.OwnerUsername);
+        if (await repository.SlugExistsAsync(slug, cancellationToken))
+            throw new InvalidOperationException("Organization slug already exists.");
+        if (await userManager.FindByNameAsync(username) is not null)
+            throw new InvalidOperationException("Username already exists.");
+
+        var companyAdminRole = await EnsureCompanyAdminRoleAsync(cancellationToken);
+
+        return await transactionManager.ExecuteAsync(async ct =>
+        {
+            var organization = new Organization
+            {
+                Id = Guid.NewGuid(), Name = request.Name.Trim(), Slug = slug,
+                LegalName = request.LegalName?.Trim(), TaxId = request.TaxId?.Trim()
+            };
+            var branch = new Branch
+            {
+                Id = Guid.NewGuid(), Name = request.PrimaryBranchName.Trim(), Code = request.PrimaryBranchCode.Trim().ToUpperInvariant(),
+                Address = request.Address?.Trim(), City = request.City?.Trim(), Phone = request.Phone?.Trim(),
+                OpeningHoursJson = request.OpeningHoursJson?.Trim(), TaxSettingsJson = request.TaxSettingsJson?.Trim(),
+                KitchenRouting = request.KitchenRouting?.Trim()
+            };
+            organization.Branches.Add(branch);
+            await repository.CreateAsync(organization, ct);
+
+            var owner = new ApplicationUser
+            {
+                UserName = username, Email = request.OwnerEmail?.Trim() ?? string.Empty,
+                Name = request.OwnerFullName.Trim()
+            };
+            var userResult = await userManager.CreateAsync(owner, request.OwnerPassword);
+            if (!userResult.Succeeded)
+                throw new InvalidOperationException(string.Join("; ", userResult.Errors.Select(error => error.Description)));
+
+            var employee = await employeeRepository.CreateAsync(new Employee
+            {
+                Id = Guid.NewGuid(), UserId = owner.Id, EmployeeCode = $"EMP-{Guid.NewGuid():N}"[..12].ToUpperInvariant(),
+                RoleId = companyAdminRole.Id, BranchId = branch.Id, Phone = request.OwnerPhone?.Trim(), Status = 1
+            }, ct);
+            await repository.EnsureMembershipAsync(owner.Id, organization.Id, "owner", ct);
+            return new OrganizationOnboardingResponse(Map(organization), employee.Id, username, "/login");
+        }, cancellationToken);
     }
 
     public async Task<BranchDto?> UpdateBranchAsync(Guid organizationId, Guid branchId, UpdateBranchRequest request, CancellationToken cancellationToken = default)
@@ -116,6 +177,42 @@ public class OrganizationService(IOrganizationRepository repository) : IOrganiza
             throw new InvalidOperationException("Slug must contain only letters, numbers, and hyphens.");
         if (string.IsNullOrWhiteSpace(branchCode))
             throw new InvalidOperationException("Branch code is required.");
+    }
+
+    private async Task<ApplicationRole> EnsureCompanyAdminRoleAsync(CancellationToken cancellationToken)
+    {
+        var role = await roleManager.FindByNameAsync("company_admin");
+        if (role is null)
+        {
+            role = new ApplicationRole
+            {
+                Name = "company_admin",
+                Description = "Restaurant organization administrator",
+                DefaultRoute = "/admin/food/dashboard",
+                IsSystem = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            var createResult = await roleManager.CreateAsync(role);
+            if (!createResult.Succeeded)
+                throw new InvalidOperationException(string.Join("; ", createResult.Errors.Select(error => error.Description)));
+        }
+
+        var permittedCodes = Permissions.All
+            .Where(permission => !permission.Code.StartsWith("role.", StringComparison.OrdinalIgnoreCase)
+                && !permission.Code.StartsWith("system.", StringComparison.OrdinalIgnoreCase)
+                && !permission.Code.Equals("payment.support", StringComparison.OrdinalIgnoreCase))
+            .Select(permission => permission.Code)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existing = (await roleManager.GetClaimsAsync(role))
+            .Where(claim => claim.Type == "Permission")
+            .ToList();
+        foreach (var claim in existing.Where(claim => !permittedCodes.Contains(claim.Value)))
+            await roleManager.RemoveClaimAsync(role, claim);
+        foreach (var code in permittedCodes.Where(code => !existing.Any(claim => claim.Value == code)))
+            await roleManager.AddClaimAsync(role, new System.Security.Claims.Claim("Permission", code));
+
+        return role;
     }
 
     private static void ValidateBranchSettings(string? openingHoursJson, string? taxSettingsJson, string? kitchenRouting)

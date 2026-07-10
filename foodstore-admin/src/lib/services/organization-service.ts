@@ -18,6 +18,33 @@ export type BranchInput = {
   isActive?: boolean;
 };
 
+export type OrganizationInput = {
+  name: string;
+  slug: string;
+  primaryBranchName: string;
+  primaryBranchCode: string;
+  legalName?: string;
+  taxId?: string;
+  address?: string;
+  city?: string;
+  phone?: string;
+};
+
+export type OrganizationOnboardingInput = OrganizationInput & {
+  ownerFullName: string;
+  ownerUsername: string;
+  ownerPassword: string;
+  ownerEmail?: string;
+  ownerPhone?: string;
+};
+
+export type OrganizationOnboardingResult = {
+  organization: Organization;
+  ownerEmployeeId: string;
+  ownerUsername: string;
+  loginPath: string;
+};
+
 export const organizationService = {
   list: async (): Promise<Organization[]> =>
     (
@@ -26,6 +53,22 @@ export const organizationService = {
         authHeaders(),
       )
     ).data,
+  create: async (body: OrganizationInput): Promise<Organization> =>
+    (
+      await apiClient<Organization>("/admin/organizations", {
+        method: "POST",
+        body: JSON.stringify(body),
+        ...authHeaders(),
+      })
+    ),
+  onboard: async (
+    body: OrganizationOnboardingInput,
+  ): Promise<OrganizationOnboardingResult> =>
+    await apiClient<OrganizationOnboardingResult>("/admin/organizations/onboard", {
+      method: "POST",
+      body: JSON.stringify(body),
+      ...authHeaders(),
+    }),
   addBranch: async (
     organizationId: string,
     body: BranchInput,

@@ -8,9 +8,9 @@ import {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider>
+    <SidebarProvider className="min-h-svh bg-background">
       <AppSidebar />
-      <SidebarInset>{children}</SidebarInset>
+      <SidebarInset className="min-h-svh bg-transparent">{children}</SidebarInset>
     </SidebarProvider>
   )
 }

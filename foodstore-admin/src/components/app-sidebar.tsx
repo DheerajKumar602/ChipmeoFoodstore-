@@ -296,8 +296,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <>
-      <Sidebar collapsible="icon" {...props}>
-        <SidebarHeader>
+      <Sidebar collapsible="icon" variant="inset" {...props}>
+        <SidebarHeader className="gap-3 px-3 py-4">
           <TeamSwitcher
             teams={teams}
             activeTeam={activeTeam}
@@ -306,7 +306,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           {branches.length > 0 && (
             <select
               aria-label="Active restaurant branch"
-              className="h-9 w-full rounded-md border bg-sidebar px-2 text-xs"
+              className="h-9 w-full rounded-lg border border-sidebar-border bg-sidebar px-2 text-xs shadow-xs outline-none transition focus:ring-2 focus:ring-sidebar-ring"
               value={activeBranchId}
               onChange={(event) => {
                 window.localStorage.setItem(
@@ -325,10 +325,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </select>
           )}
         </SidebarHeader>
-        <SidebarContent>
+        <SidebarContent className="px-2">
           <NavMain items={navItems} />
         </SidebarContent>
-        <SidebarFooter>
+        <SidebarFooter className="border-t border-sidebar-border/70 p-2">
           <NavUser onOpenSettings={setSettingsTab} />
         </SidebarFooter>
         <SidebarRail />

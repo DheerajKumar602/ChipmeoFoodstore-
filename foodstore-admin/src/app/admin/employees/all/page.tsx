@@ -51,7 +51,7 @@ export default function EmployeeAllPage() {
     setLoading(true)
     try {
       const [emps, rls, orgs] = await Promise.all([employeeService.getAll(), roleService.getAll(), organizationService.list()])
-      setData(emps); setRoles(rls.filter((r) => r.isActive)); setOrganizations(orgs)
+      setData(emps); setRoles(rls.filter((r) => r.isActive && r.name.toLowerCase() !== "root")); setOrganizations(orgs)
     } catch { toast.error("Failed to load data") }
     finally { setLoading(false) }
   }, [])

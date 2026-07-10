@@ -5,10 +5,8 @@ import { BarChart3, DollarSign, ShoppingCart, Users } from "lucide-react"
 import { toast } from "sonner"
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+import { AdminPage } from "@/components/admin-page"
 import { dashboardService } from "@/lib/services/dashboard-service"
 import { signalRService } from "@/lib/services/signalr-service"
 import { useAuth } from "@/lib/auth-context"
@@ -39,15 +37,7 @@ export default function FoodDashboard() {
   }, [loadData])
 
   return (
-    <>
-      <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-        <div className="flex items-center gap-2 px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 h-4" />
-          <Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbPage>Dashboard</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb>
-        </div>
-      </header>
-      <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+    <AdminPage title="Restaurant Dashboard" eyebrow="Operations" description="A live view of sales, orders, guests, and menu performance.">
         {loading ? (
           <div className="grid gap-4 md:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -216,7 +206,6 @@ export default function FoodDashboard() {
         ) : (
           <div className="flex h-64 items-center justify-center text-muted-foreground">No data</div>
         )}
-      </div>
-    </>
+    </AdminPage>
   )
 }

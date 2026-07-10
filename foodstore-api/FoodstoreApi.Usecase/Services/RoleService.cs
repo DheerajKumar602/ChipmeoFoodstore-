@@ -49,7 +49,7 @@ public class RoleService(RoleManager<ApplicationRole> roleManager) : IRoleServic
         return MapToDto(role, new List<Claim>());
     }
 
-    private static readonly HashSet<string> ProtectedRoles = ["root", "customer"];
+    private static readonly HashSet<string> ProtectedRoles = ["root", "customer", "company_admin"];
 
     public async Task<bool> UpdateAsync(Guid id, CreateRoleDto dto, CancellationToken cancellationToken = default)
     {

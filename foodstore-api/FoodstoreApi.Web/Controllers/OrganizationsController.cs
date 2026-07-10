@@ -53,6 +53,22 @@ public class OrganizationsController(IOrganizationService service, ITenantAccess
         }
     }
 
+    [HttpPost("onboard")]
+    [RequirePermission("organization.manage")]
+    public async Task<IActionResult> Onboard(OnboardOrganizationRequest request, CancellationToken cancellationToken)
+    {
+        if (!tenantContext.IsPlatformOperator && !tenantContext.IsSystem) return Forbid();
+        try
+        {
+            var created = await service.OnboardAsync(request, cancellationToken);
+            return Created("", created);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return ApiResult.BadRequest(exception.Message);
+        }
+    }
+
     [HttpPost("{organizationId:guid}/branches")]
     [RequirePermission("organization.manage")]
     public async Task<IActionResult> AddBranch(Guid organizationId, CreateBranchRequest request, CancellationToken cancellationToken)

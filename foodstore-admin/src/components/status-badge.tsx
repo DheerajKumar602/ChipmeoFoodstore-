@@ -26,7 +26,7 @@ export function StatusBadge({ status, customLabels }: StatusBadgeProps) {
   const config = statusConfig[key] ?? { label: key, variant: "outline" as const }
 
   return (
-    <Badge variant={config.variant}>
+    <Badge variant={config.variant} className="rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-none">
       {customLabels?.[key] ?? config.label}
     </Badge>
   )

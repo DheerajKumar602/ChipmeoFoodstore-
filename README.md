@@ -1,330 +1,228 @@
-<div align="center">
-  <h1>Foodstore 🍽️</h1>
-  <p>
-    <strong>Modern Restaurant Management & POS System</strong>
-  </p>
-  <p>
-    A full-stack monorepo featuring a real-time Point of Sale, admin dashboard, CMS, CRM, kitchen display system, and machine learning-powered analytics.
-  </p>
+# Foodstore
 
-  <p>
-    <img src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet" alt=".NET 10">
-    <img src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte" alt="Svelte 5">
-    <img src="https://img.shields.io/badge/SvelteKit-2-FF3E00?logo=svelte" alt="SvelteKit 2">
-    <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs" alt="Next.js 16">
-    <img src="https://img.shields.io/badge/Astro-6-BC52EE?logo=astro" alt="Astro 6">
-    <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react" alt="React 19">
-    <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript" alt="TypeScript 6">
-    <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss" alt="Tailwind CSS 4">
-    <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql" alt="PostgreSQL 18">
-    <img src="https://img.shields.io/badge/Redis-8-DC382D?logo=redis" alt="Redis 8">
-    <img src="https://img.shields.io/badge/Traefik-latest-24D1C4?logo=traefik" alt="Traefik">
-    <img src="https://img.shields.io/badge/Docker-2496ED?logo=docker" alt="Docker">
-  </p>
+Foodstore is a multi-tenant restaurant platform for operating a food business end to end: point of sale, kitchen production, public self-ordering, back-office administration, customer loyalty, content, payments, and financial reconciliation.
 
-  <br>
-</div>
+It is a monorepo with four applications and a .NET API, designed so a platform operator can onboard restaurant organizations, organizations can manage multiple branches, and branch-level operations stay isolated.
 
-## Overview
+## What is implemented
 
-Foodstore is a production-ready restaurant management platform designed for small to medium food & beverage businesses. It handles the entire order lifecycle — from POS ordering and kitchen display to admin management, CRM, and CMS with real-time updates via SignalR.
+| Area | Current capabilities |
+| --- | --- |
+| Organization & tenancy | Platform operators onboard organizations and create branches. Authorization and data access are scoped to the current organization and branch. |
+| POS & kitchen | Staff create orders with menu items, combos, add-ons, discounts, customers, and payment methods. Kitchen screens receive real-time order updates and move orders through preparation. |
+| Public ordering | Branch-specific kiosk and table-QR links expose a limited ordering context. Orders use entry tokens, idempotency keys, order-status tokens, fulfilment rules, and configurable payment choices. |
+| Menu operations | Categories, menu items, add-ons, combos, order sources/tables, images, discounts, and payment settings are managed from the admin application. |
+| Orders & payments | Orders support their lifecycle, history, split payments, payment intents, provider callbacks, refunds/adjustments, and real-time updates. |
+| Finance | Organization accounts, branch wallets, double-entry journal views, CSV exports, controlled finance adjustments, and settlement batches are available. |
+| Settlements | Authorized users can generate daily settlement batches, review provider fees/commissions/holds, transition the batch state, receive SignalR updates, and export CSV. |
+| CRM | Customer profiles, loyalty points, membership data, QR identifiers, customer history, and leaderboards are supported. |
+| CMS & media | Blog posts, blocks, categories, tags, SEO data, scheduling, revisions, settings, uploads, media-usage tracking, and unused-media cleanup are supported. |
+| Analytics | Dashboard KPIs, sales reports, popular items, ML.NET sales forecasts, and order co-occurrence combo recommendations are included. |
+| E-invoicing | Provider, invoice, dashboard, cancellation, and settings workflows are implemented behind a provider factory. Viettel and MISA adapters are currently test/stub integrations; production issuing requires provider credentials and real API/SDK integration. |
 
-## Features
+## Business flows
 
-### Point of Sale (`/pos`)
-- Intuitive menu browsing with categories, combos, and add-ons
-- Cart management with discount code application
-- Multiple payment methods: cash, QR (VietQR), ZaloPay, Momo, card
-- Customer lookup by phone number
-- Order history per session
+```text
+Platform operator
+  └─ onboards organization → creates branches → assigns memberships/roles
 
-### Kitchen Display System (`/kitchen`)
-- Real-time order queue with automatic updates
-- Status transitions: paid → preparing → served
-- Sound notifications for new orders
-- Kiosk-friendly layout for tablet/mounted displays
+Branch staff
+  └─ POS or public-ordering link → order → payment intent/counter payment
+       → kitchen preparation → order completion → ledger/wallet entries
+       → settlement generation → approval/payout reconciliation
 
-### Admin Dashboard (`/admin` on Next.js + shadcn)
-- **Dashboard KPIs**: revenue, orders, customers, popular items
-- **Analytics**: time-series charts, ML-powered sales forecasting, combo recommendations
-- **Menu management**: categories, menu items, add-ons, combos with image upload
-- **Order management**: full order lifecycle, status tracking, payment processing, refunds
-- **Employee management**: staff accounts, role assignment, RBAC
-- **Customer management (CRM)**: profiles, loyalty points, QR code, leaderboard
-- **Discount codes**: percentage/fixed, usage limits, date ranges
-- **CMS (Blog)**: rich text editor (TipTap), categories, tags, SEO, scheduling, revision history
-- **Media gallery**: upload, usage tracking, unused image cleanup
-- **Payment settings**: VietQR bank configuration
-- **Sources/Tables**: order source management for dine-in
+Back office
+  └─ manages menu, employees, customers, discounts, content, media, reports, and e-invoices
+```
 
-### Real-Time
-- **SignalR hub** for live order updates, menu changes, table status, and kitchen notifications
-- MessagePack protocol for efficient binary transport
+### Order lifecycle
 
-### Machine Learning
-- **Sales forecasting** using `Microsoft.ML.TimeSeries` (SSA estimation)
-- **Combo recommendations** based on order co-occurrence analysis
+The normal order states are `pending → confirmed → preparing → ready → served → paid`; an order may also be `cancelled`. The exact allowed transition is enforced by the backend state machine. Public digital-payment orders create a payment intent; provider callbacks are first accepted as durable webhook events and are then processed into payment/order state changes.
 
-## Tech Stack
+### Access model
 
-### Frontend — foodstore-store (`foodstore-store/`)
-| Technology | Purpose |
-|---|---|
-| **Svelte 5** + **SvelteKit 2** | UI framework with runes reactivity |
-| **TypeScript 6** | Type-safe development |
-| **Vite 8** (Rolldown/Oxc) | Build tool & dev server |
-| **Tailwind CSS 4** | Utility-first styling |
-| **@iconify/svelte** | Tabler Icons via Iconify (275k+ icons, on-demand) |
-| **Flowbite** | Vanilla JS UI components (programmatic API) |
-| **TipTap** | Rich text editor for blog posts |
-| **ApexCharts** | Interactive analytics charts |
-| **Croppie** | Client-side image cropping |
-| **SignalR** | Real-time WebSocket communication |
-| **@sveltejs/adapter-node** | Node.js production server (Docker) |
-
-### Frontend — foodstore-admin (`foodstore-admin/`)
-| Technology | Purpose |
-|---|---|
-| **Next.js 16** + **React 19** | React framework with App Router |
-| **shadcn/ui** (Base UI) | 55+ accessible UI components |
-| **Tailwind CSS 4** | Utility-first styling |
-| **lucide-react** | Icons |
-| **next-themes** | Dark/light mode |
-| **recharts** | Analytics charts |
-| **sonner** | Toast notifications |
-| **Better Auth** | BFF authentication with HttpOnly session cookies |
-
-### Frontend — foodstore-landingpage (`foodstore-landingpage/`)
-| Technology | Purpose |
-|---|---|
-| **Astro 6** | Static content site |
-| **Tailwind CSS 4** | Utility-first styling |
-
-### Backend — foodstore-api (`foodstore-api/`)
-| Layer | Technology |
-|---|---|
-| **Core** | .NET 10, EF Core Abstractions |
-| **Usecase** | BCrypt, JWT, ML.NET, StackExchangeRedis |
-| **Infrastructure** | EF Core (PostgreSQL/Npgsql), Azure Blob + AWS S3 SDKs, Redis |
-| **Web** | ASP.NET Core, SignalR, JWT Bearer, Rate Limiting |
-
-### Database
-- **PostgreSQL 18** with Vietnamese collation (`vi-VN-x-ICU`)
-- 30+ tables covering the full restaurant domain model
-- Entity Framework Core 10 with Npgsql provider
-
-### Caching
-- **Redis 8** — distributed cache (replaces legacy `IMemoryCache`)
-
-### Media Storage
-- **Azure Blob Storage** is the default provider (`Storage__Provider=AzureBlob`)
-- **RustFS/S3** remains available as a configurable fallback (`Storage__Provider=S3`)
-- Provider credentials are supplied only through environment variables
-
-### Reverse Proxy
-- **Traefik** (latest) — single entry point, routes `/api/*` & `/hubs/*` to API, everything else to webapp
+- `root` is the platform operator with all permissions.
+- `company_admin` is intended for an organization administrator; it has tenant-scoped business permissions but cannot perform platform/system administration.
+- Other employee access is governed by permission claims such as `orders.view`, `finance.ledger.view`, and `settlement.approve`.
+- The Next.js admin uses Better Auth with an HttpOnly session cookie. Browsers call the Next.js BFF proxy; they do not receive API access or refresh tokens.
 
 ## Architecture
 
-```
-Internet (port 80)
-     │
-     ▼
-┌──────────┐
-│  Traefik  │  ← Reverse Proxy
-└────┬─────┘
-     │
-     ├── host(localhost) ───────────► landingpage:4321 (Astro)
-     ├── host(store.localhost) ─────► store:3000 (SvelteKit)
-     ├── host(admin.localhost) ─────► admin:3000 (Next.js)
-     ├── host(api.localhost) ───────► api:8080 (.NET 10)
-     │
-     └── /uploads/* ────────────────► rustfs:9000 (S3)
-                                         │
-                                 ┌────────┼────────┐
-                                 ▼        ▼        ▼
-                              db:5432  redis:6379  rustfs:9000
-                            (PG 18)   (Redis 8)   (S3 Storage)
+```text
+Browser
+  ├─ SvelteKit store: POS, kitchen, public ordering
+  ├─ Next.js admin: Better Auth BFF and management UI
+  └─ Astro: landing site
+             │
+             ▼
+ASP.NET Core API (.NET 10, REST + SignalR)
+  ├─ Usecase: business rules, DTOs, interfaces, state machines
+  ├─ Core: domain entities and constants
+  └─ Infrastructure: EF Core, PostgreSQL, Redis, storage, payment adapters
+             │
+             ├─ PostgreSQL 18
+             ├─ Redis 8
+             └─ Azure Blob Storage (default) or RustFS/S3
 ```
 
-The backend follows **Clean Architecture** with 4 layers:
-1. **Core** — domain entities (no dependencies)
-2. **Usecase** — business logic, DTOs, service interfaces
-3. **Infrastructure** — EF Core DbContext, repositories, Azure Blob/S3, Redis
-4. **Web** — controllers, middleware, SignalR hub
+The API follows Clean Architecture. Dependencies point inward: `Web → Usecase → Core`, while Infrastructure implements interfaces registered through dependency injection.
 
-## Project Structure
+## Repository structure
 
-```
-ChipmeoFoodstore/
-├── foodstore-api/                   # Backend (.NET 10)
-│   ├── FoodstoreApi.Core/           #   Domain entities (30+ entities)
-│   ├── FoodstoreApi.Usecase/        #   Business logic & DTOs
-│   ├── FoodstoreApi.Infrastructure/ #   EF Core, Azure Blob/S3, Redis, Migrations
-│   ├── Dockerfile                  #   Docker image
-│   └── FoodstoreApi.Web/            #   25 API controllers, hubs
-├── foodstore-store/                 # POS & Kitchen (SvelteKit)
-│   ├── Dockerfile
-│   ├── src/
-│   │   ├── lib/
-│   │   │   ├── api/                #   API client modules
-│   │   │   ├── components/         #   Base UI components
-│   │   │   ├── types/
-│   │   │   ├── utils/
-│   │   │   └── config/
-│   │   └── routes/
-│   │       ├── pos/                #   Point of Sale
-│   │       ├── kitchen/            #   Kitchen display
-│   │       └── admin/              #   Legacy admin (SvelteKit)
-├── foodstore-admin/                 # Admin Dashboard (Next.js + shadcn)
-│   ├── Dockerfile
-│   ├── src/
-│   │   ├── app/admin/
-│   │   │   ├── cms/                #   CMS module (posts, categories, tags, settings)
-│   │   │   ├── crm/                #   CRM module (customers, leaderboard)
-│   │   │   ├── employees/          #   Employee management
-│   │   │   └── food/               #   Menu & orders management
-│   │   ├── components/             #   shadcn/ui + custom components
-│   │   └── lib/                    #   Auth, API client, services
-├── foodstore-landingpage/           # Landing Page (Astro)
-├── scripts/                         # DB init scripts
-│   └── init.sql
-├── docker-compose.yml               # Full stack orchestration
-├── .env                             # Environment variables
-├── .env.example                     # Environment template
-└── docs/
+```text
+RestaurantPOS/
+├── foodstore-api/                       # .NET 10 backend
+│   ├── FoodstoreApi.Core/                # Domain entities, tenancy and constants
+│   ├── FoodstoreApi.Usecase/             # Services, DTOs, interfaces, business rules
+│   ├── FoodstoreApi.Infrastructure/      # EF Core, repositories, Redis, storage, migrations
+│   └── FoodstoreApi.Web/                 # Controllers, auth, middleware, SignalR, seed data
+├── foodstore-store/                      # SvelteKit 2 / Svelte 5 operator experience
+│   └── src/routes/
+│       ├── pos/                          # POS and checkout
+│       ├── kitchen/                      # Kitchen display system
+│       └── order/[organization]/[branch]/ # Public kiosk/table-QR ordering
+├── foodstore-admin/                      # Next.js 16 / React 19 admin BFF
+│   └── src/app/admin/
+│       ├── food/                         # Menu, orders, payments, finance, organizations
+│       ├── crm/                          # Customers and loyalty
+│       ├── employees/                    # Employees, roles, permissions
+│       └── cms/                          # Content, media, tags, settings
+├── foodstore-landingpage/                # Astro 7 marketing site
+├── scripts/                              # PostgreSQL initialization and demo catalogue scripts
+├── docs/                                 # Architecture, API, standards, operations/runbooks
+├── docker-compose.yml                    # Full local stack orchestration
+└── .env.example                          # Environment-variable template (no secrets)
 ```
 
-## Getting Started
+## Applications and local URLs
+
+| Application | Purpose | Local development URL | Docker/Traefik URL |
+| --- | --- | --- | --- |
+| `foodstore-api` | REST API, SignalR, auth, domain logic | `http://localhost:5142` | `http://api.localhost` |
+| `foodstore-store` | POS, kitchen, public ordering | `http://localhost:5173` | `http://store.localhost` |
+| `foodstore-admin` | Back-office administration | `http://localhost:3000` | `http://admin.localhost` |
+| `foodstore-landingpage` | Public marketing site | `http://localhost:4321` | `http://localhost` |
+
+API REST routes have a `/v2` prefix (for example, `http://localhost:5142/v2/api/health`). SignalR is served separately at `/hubs/app`.
+
+## Technology
+
+| Layer | Main technology |
+| --- | --- |
+| Store frontend | Svelte 5, SvelteKit 2, TypeScript 6, Vite 8, Tailwind CSS 4, SignalR |
+| Admin frontend | Next.js 16, React 19, Better Auth, shadcn/ui, Tailwind CSS 4, Drizzle |
+| Landing page | Astro 7, TypeScript, Vite 8 |
+| Backend | ASP.NET Core/.NET 10, EF Core 10, Npgsql, JWT, SignalR, ML.NET |
+| Data & infrastructure | PostgreSQL 18, Redis 8, Azure Blob Storage or RustFS/S3, Docker Compose, Traefik |
+
+## Quick start with Docker
 
 ### Prerequisites
-- [Docker](https://www.docker.com) + Docker Compose
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (local dev)
-- [Node.js 22+](https://nodejs.org) (local dev)
 
-### 1. Quick Start (Docker — Recommended)
+- Docker Desktop with Docker Compose
+- Hosts that resolve `*.localhost` (modern browsers generally do this automatically)
+
+### Start the stack
 
 ```bash
-# Clone & start full stack
-git clone https://github.com/qtuanph/ChipmeoFoodstore.git
-cd ChipmeoFoodstore
-
-# Full stack: 8 services
-docker compose up -d
+git clone https://github.com/qtuanph/Foodstore.git
+cd Foodstore
+copy .env.example .env
+# Edit .env and replace every YOUR_VALUE_HERE value.
+docker compose up -d --build
 ```
 
-| URL | Service |
-|-----|---------|
-| `http://localhost` | Landing page (Astro) |
-| `http://store.localhost` | POS + Kitchen + Legacy Admin (SvelteKit) |
-| `http://admin.localhost` | Admin Dashboard (Next.js + shadcn) |
-| `http://api.localhost` | API (Swagger UI) |
-
-### 2. Local Development (without Docker)
+The default object-storage provider is Azure Blob. To use the local RustFS/S3 fallback, set `STORAGE_PROVIDER=S3`, provide the S3 variables in `.env`, and start the optional profile:
 
 ```bash
-# Terminal 1 — Dependencies (PostgreSQL + Redis + RustFS)
-docker compose up -d db redis rustfs
+docker compose --profile s3 up -d --build
+```
 
-# Terminal 2 — Backend API
+## Local development
+
+### Prerequisites
+
+- .NET 10 SDK
+- Node.js 22+
+- Docker Desktop (for PostgreSQL, Redis, and optional RustFS)
+
+```bash
+# Start dependencies
+docker compose up -d db redis
+
+# API
 cd foodstore-api
-dotnet run --project FoodstoreApi.Web --launch-profile http   # http://localhost:5142
+dotnet run --project FoodstoreApi.Web --launch-profile http
 
-# Terminal 3 — foodstore-store
-cd foodstore-store
-npm install && npm run dev              # http://localhost:5173
-
-# Terminal 4 — foodstore-admin
-cd foodstore-admin
-npm install && npm run dev              # http://localhost:3000
-
-# Terminal 5 — foodstore-landingpage
-cd foodstore-landingpage
-npm install && npm run dev              # http://localhost:4321
+# In separate terminals, install and run each frontend
+cd foodstore-store && npm install && npm run dev
+cd foodstore-admin && npm install && npm run dev
+cd foodstore-landingpage && npm install && npm run dev
 ```
 
-For local development, copy the public store values into the ignored repository-root
-`.env.local`, and set `foodstore-admin/.env.local` to:
+For local frontend configuration, copy the values from the root `.env.example` to the ignored root `.env.local`. Set the admin's `foodstore-admin/.env.local` to:
 
 ```env
 API_PROXY_URL=http://localhost:5142/v2
 ```
 
-The store calls `http://localhost:5142/v2` directly. The admin browser calls the
-same-origin `/api/proxy` route, which Next.js forwards to the API. SignalR remains
-at `/hubs/app` and is not under the `/v2` prefix.
+The SvelteKit store calls `http://localhost:5142/v2` directly in local development. The Next.js admin calls same-origin `/api/proxy/*`, and the server-side BFF forwards those requests to the API.
 
-### 3. Build Docker Images
-```bash
-docker compose build
-```
+## Test credentials
 
-## Configuration
+The API seeder creates the following **development-only** platform user when the database is empty:
 
-### Environment (`.env`)
-```env
-# PostgreSQL
-POSTGRES_USER=foodstore
-POSTGRES_DB=foodstore_shop
-DB_PASSWORD=your_password_here
+| Field | Value |
+| --- | --- |
+| Username | `root` |
+| Email | `root@chipmeo.vn` |
+| Password | `abc123` |
+| Role | `root` (all permissions) |
 
-# Object storage (Azure Blob default)
-STORAGE_PROVIDER=AzureBlob
-AZURE_BLOB_CONNECTION_STRING=your_connection_string_here
-AZURE_BLOB_CONTAINER=food-media
+Sign in through the admin login page with the username `root`. Change this credential immediately in any shared, staging, or production environment. Do not use it for a public deployment.
 
-# Optional S3/RustFS fallback
-S3_ACCESS_KEY=foodstore
-S3_SECRET_KEY=your_secret_here
-S3_BUCKET=food-media
+The POS customer-registration default password is configured by `PUBLIC_DEFAULT_CUSTOMER_PASSWORD`; its development example is `123456`. This is a convenience default, not a pre-created customer account.
 
-# JWT
-JWT_SECRET=your_jwt_secret_here
+## Configuration and security
 
-# Frontend (Docker/Traefik browser URL)
-PUBLIC_API_URL=http://api.localhost/v2
-API_INTERNAL_URL=http://api:8080/v2
-```
+- Copy `.env.example` to `.env`; `.env` is intentionally gitignored.
+- Use only environment variables for database, JWT, Azure Blob, and S3 credentials. Do not commit real values to `appsettings.json`.
+- `Storage__Provider=AzureBlob` is the default production storage configuration. Use `S3` only where its credentials and endpoint are intentionally configured.
+- The admin BFF keeps session cookies HttpOnly and forwards API requests internally. Do not change it to browser-to-API token calls.
+- Webhook endpoints are public ingress endpoints by design; provider signatures are validated before events are processed.
 
-### Backend (`appsettings.json`)
-Settings are overridden by environment variables in Docker (via `docker-compose.yml`). The committed `appsettings.json` contains placeholder values (`__CHANGE_ME__`, `overridden_by_env`) — real secrets are in `.env` and passed as env vars to containers.
+## Quality checks
 
-## Docker Compose Services
-
-| Service | Image | Internal Port | Host (Traefik) |
-|---------|-------|--------------|----|
-| **traefik** | `traefik:latest` | `:8080` (web) | — |
-| **db** | `postgres:18-alpine` | `:5432` | — |
-| **redis** | `redis:8-alpine` | `:6379` | — |
-| **rustfs** (optional `s3` profile) | `rustfs/rustfs:latest` | `:9000` (S3) | uploads.localhost |
-| **api** | `chipmeofoodstore-api` (build) | `:8080` | api.localhost |
-| **store** | `foodstore-store` (build) | `:3000` | store.localhost |
-| **admin** | `foodstore-admin` (build) | `:3000` | admin.localhost |
-| **landingpage** | `foodstore-landingpage` (build) | `:4321` | localhost |
-
-## API Proxy
-
-Next.js admin routes all API calls through a proxy:
-- `/api/proxy/:path*` → `http://api:8080/v2/api/:path*`
-- `/api/proxy/hubs/:path*` → `http://api:8080/hubs/:path*`
-- `/api/proxy/hubs/:path*` → `http://api:8080/hubs/:path*` (SignalR)
-
-## Deployment
+Run the relevant check after making changes:
 
 ```bash
-docker compose up -d
+# SvelteKit store
+cd foodstore-store
+npm run check
+npm run lint
+npm run build
+
+# Next.js admin
+cd foodstore-admin
+npx tsc --noEmit
+npm run lint
+npm run build
+
+# Astro landing page
+cd foodstore-landingpage
+npm run build
+
+# .NET API
+dotnet build foodstore-api
 ```
 
-### Roadmap
-- [x] Docker Compose (Traefik + PostgreSQL + Redis + RustFS + API + 3 Frontends)
-- [x] Monorepo with 4 sub-projects (API, Store, Admin, Landing)
-- [x] CMS system (Blog, Categories, Tags, SEO, Scheduling, Revisions)
-- [x] CRM module (Customer management, Loyalty points, Leaderboard)
-- [ ] Customer mobile ordering via QR code
-- [ ] Multi-branch/outlet support
-- [ ] Offline POS mode
-- [ ] Inventory management
-- [ ] Supplier management
-- [ ] E-invoice integration
-- [ ] i18n (Vietnamese/English)
-- [ ] PWA support
+## Operational notes
+
+- The database uses PostgreSQL 18 and EF Core migrations. Docker initializes the database through the configured startup scripts.
+- Seed scripts under `scripts/` include demo catalogue data. Review them before running against a non-development database.
+- Financial exports and settlement data are scoped by organization and branch authorization.
+- E-invoice providers currently provide a testable integration path; production issuance needs a vendor agreement, credentials, and real provider transport implementation.
+
+## Documentation
+
+Project-specific technical material is maintained in [`docs/`](docs/): coding standards, flows and structure, API reference, known errors, technology stack, quick references, rollout plans, and operational runbooks.

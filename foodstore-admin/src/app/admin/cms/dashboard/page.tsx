@@ -3,9 +3,7 @@
 import * as React from "react"
 import { FileText, Eye, Edit, Clock, Calendar } from "lucide-react"
 import { toast } from "sonner"
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
-import { Separator } from "@/components/ui/separator"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+import { AdminPage, MetricCard } from "@/components/admin-page"
 import { blogService } from "@/lib/services/blog-service"
 import { blogCategoryService } from "@/lib/services/blog-category-service"
 import { blogTagService } from "@/lib/services/blog-tag-service"
@@ -45,29 +43,12 @@ export default function CmsDashboard() {
   ]
 
   return (
-    <>
-      <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-        <div className="flex items-center gap-2 px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 h-4" />
-          <Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbPage>Blog Overview</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb>
-        </div>
-      </header>
-      <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+    <AdminPage title="Content Overview" eyebrow="CMS" description="Keep your restaurant content, publishing schedule, and audience reach in view.">
         <div className="grid auto-rows-min gap-4 md:grid-cols-4">
           {cards.map((card) => (
-            <div key={card.label} className="flex items-center gap-4 rounded-xl border p-4">
-              <div className="flex size-12 items-center justify-center rounded-lg bg-primary/10">
-                <card.icon className="size-6 text-primary" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{card.value}</p>
-                <p className="text-sm text-muted-foreground">{card.label}</p>
-              </div>
-            </div>
+            <MetricCard key={card.label} label={card.label} value={card.value} icon={card.icon} />
           ))}
         </div>
-      </div>
-    </>
+    </AdminPage>
   )
 }

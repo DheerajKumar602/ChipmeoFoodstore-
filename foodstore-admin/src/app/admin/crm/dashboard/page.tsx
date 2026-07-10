@@ -4,10 +4,8 @@ import * as React from "react"
 import { Users, ShoppingBag, DollarSign, TrendingUp, Cake, Gift } from "lucide-react"
 import { toast } from "sonner"
 
-import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage } from "@/components/ui/breadcrumb"
 import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+import { AdminPage, MetricCard, SectionCard } from "@/components/admin-page"
 import { dashboardService } from "@/lib/services/dashboard-service"
 import { customerService } from "@/lib/services/customer-service"
 import { formatCurrency, formatDate } from "@/lib/utils"
@@ -58,30 +56,14 @@ export default function CrmDashboard() {
   }
 
   return (
-    <>
-      <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-        <div className="flex items-center gap-2 px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 h-4" />
-          <Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbPage>Customer Overview</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb>
-        </div>
-      </header>
-      <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+    <AdminPage title="Customer Overview" eyebrow="CRM" description="Understand guest activity, loyalty, and upcoming moments to delight them.">
         <div className="grid auto-rows-min gap-4 md:grid-cols-4">
           {cards.map((card) => (
-            <div key={card.label} className="flex items-center gap-4 rounded-xl border p-4">
-              <div className="flex size-12 items-center justify-center rounded-lg bg-primary/10">
-                <card.icon className="size-6 text-primary" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{card.value}</p>
-                <p className="text-sm text-muted-foreground">{card.label}</p>
-              </div>
-            </div>
+            <MetricCard key={card.label} label={card.label} value={card.value} icon={card.icon} />
           ))}
         </div>
 
-        <div className="rounded-xl border p-4">
+        <SectionCard title="Customer Birthdays" className="mt-1">
           <div className="flex items-center gap-2 mb-3">
             <Cake className="size-5 text-pink-500" />
             <h2 className="font-semibold">Customer Birthdays</h2>
@@ -112,8 +94,7 @@ export default function CrmDashboard() {
               ))}
             </div>
           )}
-        </div>
-      </div>
-    </>
+        </SectionCard>
+    </AdminPage>
   )
 }

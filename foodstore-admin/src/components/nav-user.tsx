@@ -38,7 +38,7 @@ export function NavUser({
       <SidebarMenu>
         <SidebarMenuItem>
           <SidebarMenuButton size="lg" disabled>
-            <div className="flex items-center gap-2 w-full">
+                <div className="flex w-full items-center gap-2">
               <div className="h-8 w-8 rounded-full bg-muted animate-pulse" />
               <div className="grid flex-1 gap-1">
                 <div className="h-3 w-24 bg-muted animate-pulse rounded" />
@@ -66,7 +66,7 @@ export function NavUser({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
+              <SidebarMenuButton size="lg" className="rounded-xl aria-expanded:bg-sidebar-accent" />
             }
           >
             <Avatar>
@@ -80,7 +80,7 @@ export function NavUser({
             <ChevronsUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-fit"
+            className="w-64 rounded-xl border-border/80 p-1 shadow-xl"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={4}

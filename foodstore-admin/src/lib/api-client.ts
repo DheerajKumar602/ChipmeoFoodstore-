@@ -46,6 +46,10 @@ export async function apiClient<T>(
     throw new Error(body.error?.message || body.message || body.title || `Request failed`);
   }
 
+  if (res.status === 204 || res.headers.get("content-length") === "0") {
+    return undefined as T;
+  }
+
   return res.json();
 }
 

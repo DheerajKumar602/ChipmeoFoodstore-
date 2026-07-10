@@ -10,12 +10,14 @@ namespace FoodstoreApi.Usecase.Services;
 public class EmployeeService(
     IEmployeeRepository employeeRepository,
     UserManager<ApplicationUser> userManager,
+    RoleManager<ApplicationRole> roleManager,
     IOrganizationRepository organizationRepository,
     ITenantAccessService tenantAccessService,
     ITenantContext tenantContext) : IEmployeeService
 {
     private readonly IEmployeeRepository _employeeRepository = employeeRepository;
     private readonly UserManager<ApplicationUser> _userManager = userManager;
+    private readonly RoleManager<ApplicationRole> _roleManager = roleManager;
     private readonly IOrganizationRepository _organizationRepository = organizationRepository;
     private readonly ITenantAccessService _tenantAccessService = tenantAccessService;
     private readonly ITenantContext _tenantContext = tenantContext;
@@ -34,6 +36,7 @@ public class EmployeeService(
 
     public async Task<EmployeeDto> CreateAsync(CreateEmployeeDto dto, CancellationToken cancellationToken = default)
     {
+        await ValidateAssignableRoleAsync(dto.RoleId);
         var branchId = dto.BranchId ?? _tenantContext.BranchId
             ?? throw new InvalidOperationException("A branch assignment is required.");
         if (!await _tenantAccessService.CanAccessBranchAsync(branchId, cancellationToken))
@@ -84,6 +87,7 @@ public class EmployeeService(
         employee.User.Email = dto.Email ?? "";
         employee.Phone = dto.Phone;
         employee.AvatarUrl = dto.AvatarUrl;
+        await ValidateAssignableRoleAsync(dto.RoleId);
         employee.RoleId = dto.RoleId;
         if (dto.BranchId.HasValue && dto.BranchId != employee.BranchId)
         {
@@ -138,5 +142,14 @@ public class EmployeeService(
             CreatedBy = employee.CreatedBy,
             UpdatedBy = employee.UpdatedBy
         };
+    }
+
+    private async Task ValidateAssignableRoleAsync(Guid roleId)
+    {
+        var role = await _roleManager.FindByIdAsync(roleId.ToString());
+        if (role is null)
+            throw new InvalidOperationException("Selected role was not found.");
+        if (string.Equals(role.Name, "root", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The root role cannot be assigned to an employee.");
     }
 }

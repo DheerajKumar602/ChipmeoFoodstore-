@@ -19,7 +19,9 @@ import { CrudSheet } from "@/components/crud-sheet";
 import {
   organizationService,
   type BranchInput,
+  type OrganizationOnboardingInput,
 } from "@/lib/services/organization-service";
+import { useAuth } from "@/lib/auth-context";
 import type {
   Organization,
   OrganizationBranch,
@@ -37,6 +39,22 @@ const emptyForm: BranchInput = {
   kitchenRouting: "",
   isActive: true,
 };
+const emptyOrganizationForm: OrganizationOnboardingInput = {
+  name: "",
+  slug: "",
+  primaryBranchName: "",
+  primaryBranchCode: "",
+  legalName: "",
+  taxId: "",
+  address: "",
+  city: "",
+  phone: "",
+  ownerFullName: "",
+  ownerUsername: "",
+  ownerPassword: "",
+  ownerEmail: "",
+  ownerPhone: "",
+};
 const vatRateOf = (json?: string) => {
   try {
     const value = Number(JSON.parse(json || "{}").vatRate ?? 0);
@@ -47,6 +65,7 @@ const vatRateOf = (json?: string) => {
 };
 
 export default function OrganizationDashboardPage() {
+  const { hasPermission, hasRole } = useAuth();
   const [organizations, setOrganizations] = React.useState<Organization[]>([]);
   const [organizationId, setOrganizationId] = React.useState("");
   const [memberships, setMemberships] = React.useState<
@@ -56,7 +75,17 @@ export default function OrganizationDashboardPage() {
   const [form, setForm] = React.useState<BranchInput>(emptyForm);
   const [vatRate, setVatRate] = React.useState(0);
   const [open, setOpen] = React.useState(false);
+  const [organizationOpen, setOrganizationOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [organizationSaving, setOrganizationSaving] = React.useState(false);
+  const [organizationForm, setOrganizationForm] =
+    React.useState<OrganizationOnboardingInput>(emptyOrganizationForm);
+  const [onboardingSuccess, setOnboardingSuccess] = React.useState<{
+    username: string;
+    loginPath: string;
+  } | null>(null);
+  const canManageOrganizations =
+    hasRole("root") && hasPermission("organization.manage");
   const load = React.useCallback(async () => {
     try {
       const items = await organizationService.list();
@@ -111,6 +140,44 @@ export default function OrganizationDashboardPage() {
       setSaving(false);
     }
   }
+  async function createOrganization() {
+    const required = [
+      organizationForm.name,
+      organizationForm.slug,
+      organizationForm.primaryBranchName,
+      organizationForm.primaryBranchCode,
+      organizationForm.ownerFullName,
+      organizationForm.ownerUsername,
+      organizationForm.ownerPassword,
+    ];
+    if (required.some((value) => !value.trim())) {
+      toast.error("Company, first branch, and owner login details are required");
+      return;
+    }
+    setOrganizationSaving(true);
+    try {
+      const created = await organizationService.onboard({
+        ...organizationForm,
+        name: organizationForm.name.trim(),
+        slug: organizationForm.slug.trim().toLowerCase(),
+        primaryBranchName: organizationForm.primaryBranchName.trim(),
+        primaryBranchCode: organizationForm.primaryBranchCode.trim().toUpperCase(),
+      });
+      toast.success("Organization created");
+      setOrganizationOpen(false);
+      setOrganizationForm(emptyOrganizationForm);
+      await load();
+      setOrganizationId(created.organization.id);
+      setOnboardingSuccess({
+        username: created.ownerUsername,
+        loginPath: created.loginPath,
+      });
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setOrganizationSaving(false);
+    }
+  }
   return (
     <>
       <header className="flex h-16 shrink-0 items-center gap-2">
@@ -143,9 +210,16 @@ export default function OrganizationDashboardPage() {
               ))}
             </select>
           </div>
-          <Button onClick={() => edit()} disabled={!organizationId}>
-            <Plus className="size-4" /> Add branch
-          </Button>
+          <div className="flex gap-2">
+            {canManageOrganizations && (
+              <Button variant="outline" onClick={() => setOrganizationOpen(true)}>
+                <Building2 className="size-4" /> Create company
+              </Button>
+            )}
+            <Button onClick={() => edit()} disabled={!organizationId}>
+              <Plus className="size-4" /> Add branch
+            </Button>
+          </div>
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {organization?.branches.map((item) => (
@@ -180,6 +254,24 @@ export default function OrganizationDashboardPage() {
             </Card>
           ))}
         </div>
+        {onboardingSuccess && (
+          <Card className="border-emerald-500/50">
+            <CardHeader>
+              <CardTitle>Company owner account created</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1 text-sm">
+              <p>
+                Login: <span className="font-medium">{onboardingSuccess.username}</span>
+              </p>
+              <p>
+                Sign in at <span className="font-medium">{onboardingSuccess.loginPath}</span>.
+              </p>
+              <p className="text-muted-foreground">
+                The initial password is not shown again. Ask the owner to change it after signing in.
+              </p>
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <CardTitle>Organization access</CardTitle>
@@ -332,6 +424,79 @@ export default function OrganizationDashboardPage() {
             />{" "}
             Active branch
           </label>
+        </div>
+      </CrudSheet>
+      <CrudSheet
+        open={organizationOpen}
+        onOpenChange={setOrganizationOpen}
+        title="Create company and owner"
+        description="Create the organization, its first branch, and the owner login in one step."
+        onSubmit={() => void createOrganization()}
+        submitting={organizationSaving}
+        submitLabel="Create company and owner"
+      >
+        <div className="grid gap-4">
+          {(
+            [
+              ["name", "Company name"],
+              ["slug", "Company slug"],
+              ["primaryBranchName", "First branch name"],
+              ["primaryBranchCode", "First branch code"],
+              ["legalName", "Legal company name"],
+              ["taxId", "Tax ID"],
+              ["address", "First branch address"],
+              ["city", "First branch city"],
+              ["phone", "First branch phone"],
+            ] as const
+          ).map(([key, label]) => (
+            <div className="grid gap-2" key={key}>
+              <Label htmlFor={`organization-${key}`}>{label}</Label>
+              <Input
+                id={`organization-${key}`}
+                value={organizationForm[key] ?? ""}
+                onChange={(event) =>
+                  setOrganizationForm({
+                    ...organizationForm,
+                    [key]: event.target.value,
+                  })
+                }
+              />
+            </div>
+          ))}
+          <div className="border-t pt-4">
+            <p className="font-medium">Company owner login</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The owner receives the company-admin role and can change this password after login.
+            </p>
+          </div>
+          {(
+            [
+              ["ownerFullName", "Owner full name", "text"],
+              ["ownerUsername", "Owner username", "text"],
+              ["ownerPassword", "Initial password", "password"],
+              ["ownerEmail", "Owner email", "email"],
+              ["ownerPhone", "Owner phone", "tel"],
+            ] as const
+          ).map(([key, label, type]) => (
+            <div className="grid gap-2" key={key}>
+              <Label htmlFor={`organization-${key}`}>{label}</Label>
+              <Input
+                id={`organization-${key}`}
+                type={type}
+                value={organizationForm[key] ?? ""}
+                onChange={(event) =>
+                  setOrganizationForm({
+                    ...organizationForm,
+                    [key]: event.target.value,
+                  })
+                }
+              />
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground">
+            The slug is used in public ordering URLs and may contain only
+            letters, numbers, and hyphens.
+          </p>
         </div>
       </CrudSheet>
     </>

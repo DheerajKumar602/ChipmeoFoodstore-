@@ -15,6 +15,25 @@ public sealed record CreateOrganizationRequest(
     string? KitchenRouting = null,
     Guid? OwnerUserId = null);
 
+public sealed record OnboardOrganizationRequest(
+    string Name,
+    string Slug,
+    string PrimaryBranchName,
+    string PrimaryBranchCode,
+    string OwnerFullName,
+    string OwnerUsername,
+    string OwnerPassword,
+    string? OwnerEmail = null,
+    string? OwnerPhone = null,
+    string? LegalName = null,
+    string? TaxId = null,
+    string? Address = null,
+    string? City = null,
+    string? Phone = null,
+    string? OpeningHoursJson = null,
+    string? TaxSettingsJson = null,
+    string? KitchenRouting = null);
+
 public sealed record CreateBranchRequest(
     string Name,
     string Code,
@@ -60,3 +79,4 @@ public sealed record BranchDto(
 
 public sealed record OrganizationMembershipDto(Guid Id, Guid UserId, string Name, string? Email, string Role, bool IsActive, Guid? BranchId, string? BranchName);
 public sealed record UpdateOrganizationMembershipRequest(string Role, bool IsActive = true);
+public sealed record OrganizationOnboardingResponse(OrganizationDto Organization, Guid OwnerEmployeeId, string OwnerUsername, string LoginPath);

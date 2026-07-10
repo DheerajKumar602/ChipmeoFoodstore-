@@ -60,6 +60,36 @@ public static class DataSeeder
         foreach (var permission in Permissions.All.Where(e => !existingRootPermissions.Contains(e.Code)))
             await roleManager.AddClaimAsync(rootRole, new Claim("Permission", permission.Code));
 
+        // Company administrators are tenant-scoped by organization and branch authorization.
+        var companyAdminRole = await roleManager.FindByNameAsync("company_admin");
+        if (companyAdminRole == null)
+        {
+            var now = DateTime.UtcNow;
+            companyAdminRole = new ApplicationRole
+            {
+                Name = "company_admin",
+                Description = "Restaurant organization administrator",
+                DefaultRoute = "/admin/food/dashboard",
+                IsSystem = true,
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+            await roleManager.CreateAsync(companyAdminRole);
+        }
+        var companyAdminPermissions = Permissions.All
+            .Where(permission => !permission.Code.StartsWith("role.", StringComparison.OrdinalIgnoreCase)
+                && !permission.Code.StartsWith("system.", StringComparison.OrdinalIgnoreCase)
+                && !permission.Code.Equals("payment.support", StringComparison.OrdinalIgnoreCase))
+            .Select(permission => permission.Code)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingCompanyAdminPermissions = (await roleManager.GetClaimsAsync(companyAdminRole))
+            .Where(claim => claim.Type == "Permission")
+            .ToList();
+        foreach (var claim in existingCompanyAdminPermissions.Where(claim => !companyAdminPermissions.Contains(claim.Value)))
+            await roleManager.RemoveClaimAsync(companyAdminRole, claim);
+        foreach (var permission in companyAdminPermissions.Where(permission => !existingCompanyAdminPermissions.Any(claim => claim.Value == permission)))
+            await roleManager.AddClaimAsync(companyAdminRole, new Claim("Permission", permission));
+
         var customerRole = await roleManager.FindByNameAsync("customer");
         if (customerRole == null)
         {

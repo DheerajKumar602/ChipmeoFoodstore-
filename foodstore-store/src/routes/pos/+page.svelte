@@ -10,10 +10,35 @@
 	import Toast from '$lib/components/ui/Toast.svelte';
 	import PaymentModal from '$lib/components/PaymentModal.svelte';
 	import { posStore } from './store.svelte.js';
-	import type { Addon } from '$lib/types/index.js';
+	import type { Addon, Source } from '$lib/types/index.js';
 	import Icon from '$lib/components/ui/Icon.svelte';
 
 	let userDropdown = $state<Dropdown | null>(null);
+
+	type OrderSourceOption = {
+		label: 'Dine-in' | 'Takeaway';
+		source: Source;
+	};
+
+	function getOrderSourceType(sourceName: string): OrderSourceOption['label'] | null {
+		const normalizedName = sourceName
+			.toLocaleLowerCase()
+			.normalize('NFD')
+			.replace(/[\u0300-\u036f]/g, '')
+			.replace(/đ/g, 'd')
+			.replace(/[^a-z]/g, '');
+
+		if (['dinein', 'counter', 'taiquay'].includes(normalizedName)) return 'Dine-in';
+		if (['takeaway', 'mangve'].includes(normalizedName)) return 'Takeaway';
+		return null;
+	}
+
+	let orderSourceOptions = $derived.by<OrderSourceOption[]>(() => {
+		return (['Dine-in', 'Takeaway'] as const).flatMap((label) => {
+			const source = $sources.find((candidate) => getOrderSourceType(candidate.name) === label);
+			return source ? [{ label, source }] : [];
+		});
+	});
 
 	onMount(async () => {
 		await tick();
@@ -564,23 +589,24 @@
 	title="Select Order Source"
 	onClose={() => (posStore.showSourceModal = false)}
 >
-	<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4">
-		{#each $sources as source (source.id)}
+	<div class="grid grid-cols-2 gap-3 md:gap-4">
+		{#each orderSourceOptions as option (option.source.id)}
 			<button
-				onclick={() => posStore.selectSource(source)}
+				onclick={() => posStore.selectSource(option.source)}
 				class="flex flex-col items-center justify-center gap-3 rounded-xl border-2 p-6 transition-all hover:shadow-md
-                    {$cart.selectedSource?.id === source.id
+					{$cart.selectedSource?.id === option.source.id
 					? 'border-indigo-600 bg-indigo-50 text-indigo-700'
 					: 'border-gray-200 bg-white hover:border-indigo-300'}"
 			>
 				<div
-					class="rounded-full bg-gray-100 p-3 text-gray-600 {$cart.selectedSource?.id === source.id
+					class="rounded-full bg-gray-100 p-3 text-gray-600 {$cart.selectedSource?.id ===
+					option.source.id
 						? 'bg-indigo-100 text-indigo-600'
 						: ''}"
 				>
 					<Icon name="tabler:building" class="h-8 w-8" />
 				</div>
-				<span class="text-base font-bold md:text-lg">{source.name}</span>
+				<span class="text-base font-bold md:text-lg">{option.label}</span>
 			</button>
 		{/each}
 	</div>

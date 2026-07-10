@@ -55,7 +55,7 @@ export function ImageUpload({ value, onChange, onUpload, className }: ImageUploa
 
   return (
     <div className={cn("flex items-center gap-4", className)}>
-      <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+      <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed bg-muted/50 shadow-xs">
         {uploading ? (
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         ) : preview ? (
@@ -70,7 +70,7 @@ export function ImageUpload({ value, onChange, onUpload, className }: ImageUploa
             <button
               type="button"
               onClick={handleRemove}
-              className="absolute top-1 right-1 rounded-full bg-background/80 p-0.5 shadow-xs hover:bg-background"
+              className="absolute right-1 top-1 rounded-full bg-background/90 p-1 shadow-sm hover:bg-background"
             >
               <X className="size-3" />
             </button>
