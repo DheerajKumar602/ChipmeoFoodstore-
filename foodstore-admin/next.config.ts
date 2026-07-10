@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-const backendUrl = process.env.API_PROXY_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/v2";
+const backendUrl = (process.env.API_PROXY_URL || "http://localhost:5142/v2").replace(/\/+$/, "");
+const backendOrigin = backendUrl.replace(/\/v2$/, "");
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -8,7 +9,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/proxy/hubs/:path*",
-        destination: `${backendUrl}/hubs/:path*`,
+        destination: `${backendOrigin}/hubs/:path*`,
       },
       {
         source: "/api/proxy/:path*",

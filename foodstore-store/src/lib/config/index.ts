@@ -1,6 +1,6 @@
 import { env } from '$env/dynamic/public';
 
-const apiBaseUrl = env.PUBLIC_API_URL;
+const apiBaseUrl = env.PUBLIC_API_URL?.replace(/\/+$/, '');
 if (!apiBaseUrl) {
 	throw new Error('PUBLIC_API_URL environment variable is not set');
 }
@@ -72,7 +72,7 @@ export const API_ENDPOINTS = {
 	},
 	pos: {
 		menu: `${API_BASE_URL}/api/pos/menu`,
-		tables: `${API_BASE_URL}/api/pos/tables`,
+		sources: `${API_BASE_URL}/api/pos/sources`,
 		addons: `${API_BASE_URL}/api/pos/addons`
 	},
 	categories: {
@@ -153,5 +153,6 @@ export const API_ENDPOINTS = {
 	},
 	blog: `${API_BASE_URL}/api/blog`,
 	customers: `${API_BASE_URL}/api/customers`,
+	adminCustomers: `${API_BASE_URL}/api/admin/customers`,
 	media: `${API_BASE_URL}/api/media`
 };

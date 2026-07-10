@@ -227,7 +227,7 @@ docker compose up -d db redis rustfs
 
 # Terminal 2 — Backend API
 cd foodstore-api
-dotnet run --project FoodstoreApi.Web   # http://localhost:5142
+dotnet run --project FoodstoreApi.Web   # https://localhost:7152
 
 # Terminal 3 — foodstore-store
 cd foodstore-store
@@ -265,7 +265,7 @@ S3_BUCKET=food-media
 JWT_SECRET=your_jwt_secret_here
 
 # Frontend
-PUBLIC_API_URL=http://api:8080
+PUBLIC_API_URL=https://localhost:7152/v2
 ```
 
 ### Backend (`appsettings.json`)

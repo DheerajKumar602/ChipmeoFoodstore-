@@ -21,7 +21,7 @@
         "migration_apply": "dotnet ef database update --project FoodstoreApi.Web",
         "migration_remove": "dotnet ef migrations remove --project FoodstoreApi.Web"
       },
-      "port": 5142,
+      "port": 7152,
       "startup": "FoodstoreApi.Web/Program.cs",
       "solution": "FoodstoreApi.slnx"
     },
@@ -52,8 +52,8 @@
       },
       "port": 5173,
       "proxy": {
-        "/api": "http://localhost:5142",
-        "/hubs": "http://localhost:5142 (ws)"
+        "/api": "https://localhost:7152",
+        "/hubs": "https://localhost:7152 (ws)"
       }
     },
     "LandingPage": {
@@ -70,7 +70,7 @@
   },
   "environments": {
     "development": {
-      "api_url": "http://localhost:5142",
+      "api_url": "https://localhost:7152",
       "frontend_url": "http://localhost:5173",
       "media_url": "http://localhost:5000"
     },

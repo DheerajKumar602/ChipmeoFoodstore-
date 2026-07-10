@@ -38,14 +38,14 @@ export const customerAPI = {
 	},
 
 	async getAllCustomers(): Promise<Customer[]> {
-		return apiRequest(API_ENDPOINTS.customers);
+		return apiRequest(API_ENDPOINTS.adminCustomers);
 	},
 
 	async getCustomerById(id: number): Promise<Customer> {
-		return apiRequest(`${API_ENDPOINTS.customers}/${id}`);
+		return apiRequest(`${API_ENDPOINTS.adminCustomers}/${id}`);
 	},
 
 	async lookupByPhone(phone: string): Promise<Customer> {
-		return apiRequest(`${API_ENDPOINTS.customers}/lookup/${phone}`);
+		return apiRequest(`${API_ENDPOINTS.adminCustomers}/lookup/${phone}`);
 	}
 };

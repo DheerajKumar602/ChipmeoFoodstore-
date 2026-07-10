@@ -503,7 +503,7 @@ Authorization: Bearer {{token}}
 # 1. First run the LOGIN request to get JWT token
 # 2. Copy the token from response and paste it in the @token variable at the top
 # 3. All other requests will use this token automatically
-# 4. Make sure the API is running on https://localhost:5142
+# 4. Make sure the API is running on http://localhost:5142
 # 5. You may need to create some test data first (categories, menu items, etc.)
 # 6. For order creation, make sure referenced IDs exist in database
 

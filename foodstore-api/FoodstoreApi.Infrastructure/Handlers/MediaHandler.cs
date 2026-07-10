@@ -3,54 +3,22 @@ using FoodstoreApi.Usecase.DTOs.Media;
 using FoodstoreApi.Usecase.Interfaces;
 using FoodstoreApi.Core.Entities;
 using FoodstoreApi.Infrastructure.Data;
+using FoodstoreApi.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Amazon.S3;
-using Amazon.S3.Model;
-using Amazon.S3.Util;
 
 namespace FoodstoreApi.Infrastructure.Handlers;
 
-public class MediaHandler : IMediaService
+internal sealed class MediaHandler : IMediaService
 {
     private readonly IMediaRepository _repo;
-    private readonly IAmazonS3 _s3Client;
+    private readonly IObjectStorage _storage;
     private readonly StoreDbContext _context;
-    private readonly string _bucket;
-    private readonly string _publicUrl;
 
-    public MediaHandler(IMediaRepository repo, IAmazonS3 s3Client, StoreDbContext context, IConfiguration configuration)
+    public MediaHandler(IMediaRepository repo, IObjectStorage storage, StoreDbContext context)
     {
         _repo = repo;
-        _s3Client = s3Client;
+        _storage = storage;
         _context = context;
-        _bucket = configuration["S3:Bucket"] ?? "food-media";
-        _publicUrl = configuration["S3:PublicUrl"] ?? "http://localhost:9000/food-media";
-    }
-
-    private async Task EnsureBucketExistsAsync()
-    {
-        var exists = await AmazonS3Util.DoesS3BucketExistV2Async(_s3Client, _bucket);
-        if (!exists)
-            await _s3Client.PutBucketAsync(new PutBucketRequest { BucketName = _bucket });
-
-        await _s3Client.PutBucketPolicyAsync(new PutBucketPolicyRequest
-        {
-            BucketName = _bucket,
-            Policy = $$"""
-            {
-              "Version": "2012-10-17",
-              "Statement": [
-                {
-                  "Effect": "Allow",
-                  "Principal": "*",
-                  "Action": "s3:GetObject",
-                  "Resource": "arn:aws:s3:::{{_bucket}}/*"
-                }
-              ]
-            }
-            """
-        });
     }
 
     public async Task<MediaDto> UploadFileAsync(Stream fileStream, string fileName, string contentType, long fileSize, Guid? uploadedBy, string folder = "misc")
@@ -58,23 +26,12 @@ public class MediaHandler : IMediaService
         if (fileStream == null || fileStream.Length == 0)
             throw new ArgumentException("File is empty");
 
-        await EnsureBucketExistsAsync();
-
         var ext = Path.GetExtension(fileName);
         var objectName = $"{folder}/{Guid.NewGuid()}{ext}";
 
-        var putRequest = new PutObjectRequest
-        {
-            BucketName = _bucket,
-            Key = objectName,
-            InputStream = fileStream,
-            ContentType = contentType
-        };
-        putRequest.Headers.ContentLength = fileStream.Length;
+        await _storage.UploadAsync(fileStream, objectName, contentType);
 
-        await _s3Client.PutObjectAsync(putRequest);
-
-        var fileUrl = $"{_publicUrl}/{objectName}";
+        var fileUrl = $"{_storage.PublicUrl}/{objectName}";
 
         var media = new Media
         {
@@ -109,23 +66,12 @@ public class MediaHandler : IMediaService
         if (fileStream == null || fileStream.Length == 0)
             throw new ArgumentException("File is empty");
 
-        await EnsureBucketExistsAsync();
-
         var ext = Path.GetExtension(fileName);
         var objectName = $"{folder}/{Guid.NewGuid()}{ext}";
 
-        var putRequest = new PutObjectRequest
-        {
-            BucketName = _bucket,
-            Key = objectName,
-            InputStream = fileStream,
-            ContentType = contentType
-        };
-        putRequest.Headers.ContentLength = fileStream.Length;
+        await _storage.UploadAsync(fileStream, objectName, contentType);
 
-        await _s3Client.PutObjectAsync(putRequest);
-
-        var fileUrl = $"{_publicUrl}/{objectName}";
+        var fileUrl = $"{_storage.PublicUrl}/{objectName}";
 
         var media = new Media
         {
@@ -162,18 +108,8 @@ public class MediaHandler : IMediaService
 
         try
         {
-            var uri = new Uri(media.FileUrl);
-            var path = uri.AbsolutePath.TrimStart('/');
-            var bucketPrefix = $"{_bucket}/";
-            var idx = path.IndexOf(bucketPrefix, StringComparison.OrdinalIgnoreCase);
-            var objectName = idx >= 0 ? path[(idx + bucketPrefix.Length)..] : path;
-
-            var deleteRequest = new DeleteObjectRequest
-            {
-                BucketName = _bucket,
-                Key = objectName
-            };
-            await _s3Client.DeleteObjectAsync(deleteRequest);
+            var objectName = GetObjectName(media.FileUrl);
+            await _storage.DeleteAsync(objectName);
         }
         catch { }
 
@@ -233,7 +169,7 @@ public class MediaHandler : IMediaService
             if (match.Groups.Count > 1)
             {
                 var url = match.Groups[1].Value;
-                if (url.Contains(_publicUrl) || !url.StartsWith("http"))
+                if (url.Contains(_storage.PublicUrl) || !url.StartsWith("http"))
                 {
                      await LinkMediaToEntityAsync(url, entityType, entityId);
                 }
@@ -304,5 +240,16 @@ public class MediaHandler : IMediaService
         foreach (var url in comboUrls) urls.Add(url);
 
         return urls;
+    }
+
+    private string GetObjectName(string fileUrl)
+    {
+        var publicUrlPrefix = $"{_storage.PublicUrl}/";
+        if (fileUrl.StartsWith(publicUrlPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return Uri.UnescapeDataString(fileUrl[publicUrlPrefix.Length..]);
+        }
+
+        return Uri.UnescapeDataString(new Uri(fileUrl).AbsolutePath.TrimStart('/'));
     }
 }

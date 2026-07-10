@@ -14,8 +14,6 @@ using FoodstoreApi.Web.Middleware;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using FoodstoreApi.Web.Hubs;
-using Amazon.S3;
-using Amazon.Runtime;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.OpenApi;
@@ -48,7 +46,7 @@ builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v2", new OpenApiInfo { Title = "Foodstore API", Version = "v2", Description = "API quản lý cửa hàng Foodstore v2 — RESTful với response envelope chuẩn" });
+    c.SwaggerDoc("v2", new OpenApiInfo { Title = "Foodstore API", Version = "v2", Description = "API qu?n lý c?a hàng Foodstore v2 — RESTful v?i response envelope chu?n" });
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -91,24 +89,6 @@ else
         options.InstanceName = "foodstore:";
     });
 }
-
-builder.Services.AddSingleton<IAmazonS3>(sp =>
-{
-    var config = sp.GetRequiredService<IConfiguration>();
-    var endpoint = config["S3:Endpoint"] ?? "http://rustfs:9000";
-    if (!endpoint.StartsWith("http://") && !endpoint.StartsWith("https://"))
-        endpoint = $"http://{endpoint}";
-    var s3Config = new AmazonS3Config
-    {
-        ServiceURL = endpoint,
-        ForcePathStyle = true,
-        UseHttp = true
-    };
-    var credentials = new BasicAWSCredentials(
-        config["S3:AccessKey"] ?? throw new InvalidOperationException("S3:AccessKey not configured"),
-        config["S3:SecretKey"] ?? throw new InvalidOperationException("S3:SecretKey not configured"));
-    return new AmazonS3Client(credentials, s3Config);
-});
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
 builder.Services.Configure<IntaSendOptions>(builder.Configuration.GetSection(IntaSendOptions.SectionName));
@@ -215,7 +195,18 @@ if (builder.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDev
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
-    await db.Database.ExecuteSqlRawAsync("CREATE COLLATION IF NOT EXISTS vi_ci_ai (LOCALE = 'vi-VN-x-icu', PROVIDER = 'icu');");
+    var collationSqls = new[]
+    {
+        "CREATE COLLATION IF NOT EXISTS vi_ci_ai (LOCALE = 'vi-VN-x-icu', PROVIDER = 'icu')",
+        "CREATE COLLATION IF NOT EXISTS vi_ci_ai (LOCALE = 'vi-VN', PROVIDER = 'icu')",
+        "CREATE COLLATION IF NOT EXISTS vi_ci_ai (LOCALE = 'vi', PROVIDER = 'icu')",
+        "CREATE COLLATION IF NOT EXISTS vi_ci_ai (LOCALE = 'vi_VN.UTF-8', PROVIDER = 'libc')"
+    };
+    foreach (var sql in collationSqls)
+    {
+        try { await db.Database.ExecuteSqlRawAsync(sql); break; }
+        catch { }
+    }
     await db.Database.MigrateAsync();
     await DataSeeder.SeedAsync(scope.ServiceProvider);
 }

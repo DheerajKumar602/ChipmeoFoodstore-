@@ -26,9 +26,7 @@ export const posAPI = {
 	},
 
 	async getSources(): Promise<Source[]> {
-		// Use the admin endpoint for now as shared resource, or pos specific if confirmed
-		// In config we changed tables -> sources which points to admin/sources
-		return apiRequest<Source[]>(API_ENDPOINTS.sources.list);
+		return apiRequest<Source[]>(API_ENDPOINTS.pos.sources);
 	},
 
 	async createOrder(data: OrderCreateDto): Promise<Order> {
@@ -39,7 +37,7 @@ export const posAPI = {
 	},
 
 	async updateOrder(id: string, data: OrderCreateDto): Promise<Order> {
-		return apiRequest<Order>(`${API_ENDPOINTS.posOrders.create}/${id}`, {
+		return apiRequest<Order>(API_ENDPOINTS.orders.update(id), {
 			method: 'PUT',
 			body: JSON.stringify(data)
 		});

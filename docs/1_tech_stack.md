@@ -167,7 +167,7 @@ Business + CMS (22+ tables) ───  Menu, orders, payments, blog, media
 | E-Invoice | Multi-provider via factory pattern (Viettel, MISA) with `IEInvoiceProvider` abstraction |
 | File Validation | Server-side MIME type + extension check |
 | Deployment | Docker Compose (8 services) |
-| Proxy | Vite dev proxy (localhost:5173 → localhost:5142) |
+| Proxy | Vite dev proxy (localhost:5173 → localhost:7152) |
 
 ## Landing Page — foodstore-landingpage (Astro)
 

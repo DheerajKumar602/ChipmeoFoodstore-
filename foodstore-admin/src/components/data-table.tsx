@@ -69,9 +69,10 @@ export function DataTable<TData, TValue>({
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
   const [globalFilter, setGlobalFilter] = React.useState("")
+  const safeData = React.useMemo(() => (Array.isArray(data) ? data : []), [data])
 
   const table = useReactTable({
-    data,
+    data: safeData,
     columns,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -84,6 +85,9 @@ export function DataTable<TData, TValue>({
     state: { sorting, columnFilters, columnVisibility, globalFilter },
     initialState: { pagination: { pageSize } },
   })
+
+  const rows = table.getRowModel().rows
+  const filteredRowCount = table.getFilteredRowModel().rows.length
 
   return (
     <div className="space-y-4">
@@ -105,11 +109,11 @@ export function DataTable<TData, TValue>({
         <div className="flex items-center gap-2">
           {toolbarActions}
           <DropdownMenu>
-            <DropdownMenuTrigger>
-              <Button variant="outline" size="sm" className="h-9 gap-1.5">
-                <SlidersHorizontal className="size-3.5" />
-                <span className="hidden sm:inline">Columns</span>
-              </Button>
+            <DropdownMenuTrigger
+              render={<Button variant="outline" size="sm" className="h-9 gap-1.5" />}
+            >
+              <SlidersHorizontal className="size-3.5" />
+              <span className="hidden sm:inline">Columns</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {table
@@ -155,8 +159,8 @@ export function DataTable<TData, TValue>({
                   ))}
                 </TableRow>
               ))
-            ) : table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
+            ) : rows.length ? (
+              rows.map((row) => (
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
@@ -186,7 +190,7 @@ export function DataTable<TData, TValue>({
 
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          {table.getFilteredRowModel().rows.length} results
+          {filteredRowCount} results
         </p>
         <div className="flex items-center gap-2">
           <Button

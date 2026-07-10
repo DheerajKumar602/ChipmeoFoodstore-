@@ -7,7 +7,7 @@
 | Environment | Base URL |
 |---|---|
 | **Docker (Traefik)** | `http://api.localhost/v2` |
-| **Local dev** | `http://localhost:5142/v2` |
+| **Local dev** | `https://localhost:7152/v2` |
 
 ## Response Envelope
 
