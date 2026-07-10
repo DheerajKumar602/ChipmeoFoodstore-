@@ -17,5 +17,6 @@ public interface IOrganizationRepository
     Task<Organization> CreateAsync(Organization organization, CancellationToken cancellationToken = default);
     Task<Branch> AddBranchAsync(Branch branch, CancellationToken cancellationToken = default);
     Task<Branch?> GetBranchByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Branch?> GetPublicOrderingBranchAsync(string organizationSlug, string branchCode, CancellationToken cancellationToken = default);
     Task<Branch> UpdateBranchAsync(Branch branch, CancellationToken cancellationToken = default);
 }

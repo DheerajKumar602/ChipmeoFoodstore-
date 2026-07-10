@@ -45,4 +45,8 @@ public class SourceRepository : ISourceRepository
         _context.Sources.Remove(source);
         return await _context.SaveChangesAsync(cancellationToken) > 0;
     }
+
+    public Task<Source?> GetPublicOrderingSourceAsync(Guid branchId, string tokenHash, CancellationToken cancellationToken = default) =>
+        _context.Sources.IgnoreQueryFilters().AsNoTracking()
+            .SingleOrDefaultAsync(source => source.BranchId == branchId && source.IsActive == true && source.PublicOrderingTokenHash == tokenHash, cancellationToken);
 }

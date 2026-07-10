@@ -40,6 +40,7 @@ public class CategoryService : ICategoryService
 
     public async Task<CategoryDto> CreateAsync(CreateCategoryDto dto, CancellationToken cancellationToken = default)
     {
+        Validate(dto);
         var entity = new Category { Name = dto.Name, Description = dto.Description, ImageUrl = dto.ImageUrl, IsActive = dto.IsActive, BranchId = RequireBranchId() };
         var created = await _repo.AddAsync(entity, cancellationToken);
         
@@ -55,6 +56,7 @@ public class CategoryService : ICategoryService
 
     public async Task<bool> UpdateAsync(Guid id, CreateCategoryDto dto, CancellationToken cancellationToken = default)
     {
+        Validate(dto);
         var existing = await _repo.GetByIdAsync(id, cancellationToken);
         if (existing == null) return false;
         
@@ -95,4 +97,10 @@ public class CategoryService : ICategoryService
     private string AllKey => $"{CacheKeys.Categories.All}:{_tenantContext.CacheScope}";
     private string MenuItemsKey => $"{CacheKeys.MenuItems.All}:{_tenantContext.CacheScope}";
     private Guid RequireBranchId() => _tenantContext.BranchId ?? throw new InvalidOperationException("An active branch is required.");
+
+    private static void Validate(CreateCategoryDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Name))
+            throw new InvalidOperationException("Category name is required.");
+    }
 }

@@ -17,6 +17,14 @@ public partial class Order : IAuditableEntity
     public DateTime? PaidAt { get; set; }
     public string? Status { get; set; }
     public string? Note { get; set; }
+    public string? Channel { get; set; }
+    public string? FulfillmentType { get; set; }
+    public string? PaymentSelection { get; set; }
+    public string? GuestName { get; set; }
+    public string? GuestPhone { get; set; }
+    public string? PublicAccessTokenHash { get; set; }
+    public string? PublicIdempotencyKey { get; set; }
+    public DateTime? UnpaidExpiresAt { get; set; }
     public DateTime? PrintedAt { get; set; }
     public Guid? UpdatedBy { get; set; }
     public Guid? CreatedBy { get; set; }

@@ -11,7 +11,7 @@ namespace FoodstoreApi.Web.Controllers;
 [ApiController]
 [Route("api/kitchen")]
 [Authorize]
-public class KitchenController(IOrderService orderService, IHubContext<AppHub> hubContext, ITenantContext tenantContext) : ControllerBase
+public class KitchenController(IOrderService orderService, IHubContext<AppHub> hubContext, IHubContext<CustomerOrderHub> customerHub, ITenantContext tenantContext) : ControllerBase
 {
     private readonly IOrderService _orderService = orderService;
     private readonly IHubContext<AppHub> _hubContext = hubContext;
@@ -63,6 +63,7 @@ public class KitchenController(IOrderService orderService, IHubContext<AppHub> h
 
             // Notify all clients about status change
             await NotifyBranchAsync(new { Id = id, Status = "preparing" }, cancellationToken);
+            await customerHub.Clients.Group(CustomerOrderGroups.Order(id)).SendAsync("ReceiveOrderUpdate", new { Id = id, Status = "preparing" }, cancellationToken);
             
             return NoContent();
         }
@@ -86,6 +87,7 @@ public class KitchenController(IOrderService orderService, IHubContext<AppHub> h
 
             // Notify all clients about completion
             await NotifyBranchAsync(new { Id = id, Status = "served" }, cancellationToken);
+            await customerHub.Clients.Group(CustomerOrderGroups.Order(id)).SendAsync("ReceiveOrderUpdate", new { Id = id, Status = "served" }, cancellationToken);
             
             return NoContent();
         }

@@ -13,13 +13,16 @@ public class ComboService : IComboService
     private readonly IMediaService _mediaService;
     private readonly IDistributedCache _cache;
     private readonly ITenantContext _tenantContext;
+    private readonly IMenuItemRepository _menuItemRepository;
 
-    public ComboService(IComboRepository repository, IMediaService mediaService, IDistributedCache cache, ITenantContext tenantContext)
+    public ComboService(IComboRepository repository, IMediaService mediaService, IDistributedCache cache, ITenantContext tenantContext,
+        IMenuItemRepository menuItemRepository)
     {
         _repository = repository;
         _mediaService = mediaService;
         _cache = cache;
         _tenantContext = tenantContext;
+        _menuItemRepository = menuItemRepository;
     }
 
     public async Task<IEnumerable<ComboDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -39,6 +42,8 @@ public class ComboService : IComboService
 
     public async Task<ComboDto> CreateAsync(CreateComboDto dto, CancellationToken cancellationToken = default)
     {
+        var branchId = RequireBranchId();
+        await ValidateDependenciesAsync(dto, branchId, cancellationToken);
         var combo = new Combo
         {
             Name = dto.Name,
@@ -46,7 +51,7 @@ public class ComboService : IComboService
             Description = dto.Description,
             ImageUrl = dto.ImageUrl,
             IsActive = dto.IsActive,
-            BranchId = RequireBranchId(),
+            BranchId = branchId,
 
             ComboItems = dto.Items.Select(i => new ComboItem
             {
@@ -71,6 +76,7 @@ public class ComboService : IComboService
     {
         var combo = await _repository.GetByIdAsync(id, cancellationToken);
         if (combo == null) return false;
+        await ValidateDependenciesAsync(dto, RequireBranchId(), cancellationToken);
 
         var oldImageUrl = combo.ImageUrl;
 
@@ -142,4 +148,25 @@ public class ComboService : IComboService
 
     private string AllKey => $"{CacheKeys.Combos.All}:{_tenantContext.CacheScope}";
     private Guid RequireBranchId() => _tenantContext.BranchId ?? throw new InvalidOperationException("An active branch is required.");
+
+    private async Task ValidateDependenciesAsync(CreateComboDto dto, Guid branchId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Name))
+            throw new InvalidOperationException("Combo name is required.");
+        if (dto.ComboPrice < 0)
+            throw new InvalidOperationException("Combo price cannot be negative.");
+        if (dto.Items.Count == 0)
+            throw new InvalidOperationException("A combo must contain at least one menu item.");
+        if (dto.Items.Any(item => item.Quantity <= 0))
+            throw new InvalidOperationException("Combo item quantity must be greater than zero.");
+        if (dto.Items.Select(item => item.MenuItemId).Distinct().Count() != dto.Items.Count)
+            throw new InvalidOperationException("A menu item can only appear once in a combo.");
+
+        foreach (var item in dto.Items)
+        {
+            var menuItem = await _menuItemRepository.GetByIdAsync(item.MenuItemId, cancellationToken);
+            if (menuItem is null || menuItem.BranchId != branchId)
+                throw new InvalidOperationException("Each combo item must belong to the active branch.");
+        }
+    }
 }

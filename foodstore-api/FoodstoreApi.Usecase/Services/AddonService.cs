@@ -37,6 +37,7 @@ public class AddonService : IAddonService
 
     public async Task<AddonDto> CreateAsync(CreateAddonDto dto, CancellationToken cancellationToken = default)
     {
+        Validate(dto);
         var addon = new Addon
         {
             Name = dto.Name,
@@ -54,6 +55,7 @@ public class AddonService : IAddonService
 
     public async Task<bool> UpdateAsync(Guid id, CreateAddonDto dto, CancellationToken cancellationToken = default)
     {
+        Validate(dto);
         var addon = await _repository.GetByIdAsync(id, cancellationToken);
         if (addon == null) return false;
 
@@ -101,4 +103,12 @@ public class AddonService : IAddonService
     private string AllKey => $"{CacheKeys.Addons.All}:{_tenantContext.CacheScope}";
     private string MenuItemsKey => $"{CacheKeys.MenuItems.All}:{_tenantContext.CacheScope}";
     private Guid RequireBranchId() => _tenantContext.BranchId ?? throw new InvalidOperationException("An active branch is required.");
+
+    private static void Validate(CreateAddonDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Name))
+            throw new InvalidOperationException("Add-on name is required.");
+        if (dto.Price < 0)
+            throw new InvalidOperationException("Add-on price cannot be negative.");
+    }
 }

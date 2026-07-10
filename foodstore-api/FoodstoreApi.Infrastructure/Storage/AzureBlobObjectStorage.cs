@@ -19,6 +19,15 @@ internal sealed class AzureBlobObjectStorage : IObjectStorage
         PublicUrl = (string.IsNullOrWhiteSpace(configuredPublicUrl)
             ? _containerClient.Uri.ToString()
             : configuredPublicUrl).TrimEnd('/');
+
+        try
+        {
+            _containerClient.CreateIfNotExists(PublicAccessType.None);
+        }
+        catch (Azure.RequestFailedException)
+        {
+            // Storage account has allowBlobPublicAccess disabled — container must be pre-created via Portal/CLI.
+        }
     }
 
     public string PublicUrl { get; }
@@ -29,10 +38,6 @@ internal sealed class AzureBlobObjectStorage : IObjectStorage
         string contentType,
         CancellationToken cancellationToken = default)
     {
-        await _containerClient.CreateIfNotExistsAsync(
-            PublicAccessType.Blob,
-            cancellationToken: cancellationToken);
-
         var blobClient = _containerClient.GetBlobClient(objectName);
         await blobClient.UploadAsync(
             stream,

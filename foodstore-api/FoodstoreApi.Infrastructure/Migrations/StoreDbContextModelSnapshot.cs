@@ -570,6 +570,35 @@ namespace FoodstoreApi.Infrastructure.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("phone");
 
+                    b.Property<bool>("PublicOrderingCounterPaymentEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("public_ordering_counter_payment_enabled");
+
+                    b.Property<bool>("PublicOrderingDigitalPaymentEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("public_ordering_digital_payment_enabled");
+
+                    b.Property<bool>("PublicOrderingEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("public_ordering_enabled");
+
+                    b.Property<int>("PublicOrderingExpiryMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(15)
+                        .HasColumnName("public_ordering_expiry_minutes");
+
+                    b.Property<string>("PublicOrderingKioskTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("public_ordering_kiosk_token_hash");
+
                     b.Property<string>("TaxSettingsJson")
                         .HasColumnType("jsonb")
                         .HasColumnName("tax_settings");
@@ -2229,6 +2258,11 @@ namespace FoodstoreApi.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("branch_id");
 
+                    b.Property<string>("Channel")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("channel");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at");
@@ -2253,6 +2287,21 @@ namespace FoodstoreApi.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("employee_id");
 
+                    b.Property<string>("FulfillmentType")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("fulfillment_type");
+
+                    b.Property<string>("GuestName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("guest_name");
+
+                    b.Property<string>("GuestPhone")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("guest_phone");
+
                     b.Property<string>("Note")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -2269,9 +2318,24 @@ namespace FoodstoreApi.Infrastructure.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("paid_at");
 
+                    b.Property<string>("PaymentSelection")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("payment_selection");
+
                     b.Property<DateTime?>("PrintedAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("printed_at");
+
+                    b.Property<string>("PublicAccessTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("public_access_token_hash");
+
+                    b.Property<string>("PublicIdempotencyKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("public_idempotency_key");
 
                     b.Property<string>("QrPaymentUrl")
                         .HasColumnType("text")
@@ -2293,6 +2357,10 @@ namespace FoodstoreApi.Infrastructure.Migrations
                     b.Property<decimal?>("TotalAmount")
                         .HasColumnType("decimal(10,0)")
                         .HasColumnName("total_amount");
+
+                    b.Property<DateTime?>("UnpaidExpiresAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("unpaid_expires_at");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone")
@@ -2322,6 +2390,9 @@ namespace FoodstoreApi.Infrastructure.Migrations
                     b.HasIndex("SourceId");
 
                     b.HasIndex("UpdatedBy");
+
+                    b.HasIndex("BranchId", "PublicIdempotencyKey")
+                        .IsUnique();
 
                     b.ToTable("orders", (string)null);
                 });
@@ -3085,6 +3156,15 @@ namespace FoodstoreApi.Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("name")
                         .UseCollation("vi_ci_ai");
+
+                    b.Property<string>("PublicOrderingTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("public_ordering_token_hash");
+
+                    b.Property<DateTime?>("PublicOrderingTokenRotatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("public_ordering_token_rotated_at");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone")

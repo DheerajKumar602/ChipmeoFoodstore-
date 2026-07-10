@@ -86,6 +86,12 @@ public class OrganizationRepository(StoreDbContext context) : IOrganizationRepos
     public Task<Branch?> GetBranchByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Branches.IgnoreQueryFilters().SingleOrDefaultAsync(e => e.Id == id, cancellationToken);
 
+    public Task<Branch?> GetPublicOrderingBranchAsync(string organizationSlug, string branchCode, CancellationToken cancellationToken = default) =>
+        context.Branches.IgnoreQueryFilters()
+            .Include(e => e.Organization)
+            .Include(e => e.Sources)
+            .SingleOrDefaultAsync(e => e.Organization.Slug == organizationSlug && e.Code == branchCode, cancellationToken);
+
     public async Task<Branch> UpdateBranchAsync(Branch branch, CancellationToken cancellationToken = default)
     {
         context.Branches.Update(branch);

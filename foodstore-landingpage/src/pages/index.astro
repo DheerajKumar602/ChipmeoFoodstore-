@@ -1,11 +1,423 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const features = [
+	{
+		number: '01',
+		title: 'Point of sale',
+		copy: 'Move from menu to payment with a clear, fast flow built for the pressure of service.',
+		tag: 'Counter · Table · Takeaway',
+		className: 'feature-card feature-card--wide feature-card--red'
+	},
+	{
+		number: '02',
+		title: 'Kitchen display',
+		copy: 'Give the kitchen a live, prioritized queue with order context that stays attached.',
+		tag: 'Paid → Preparing → Ready',
+		className: 'feature-card feature-card--dark'
+	},
+	{
+		number: '03',
+		title: 'Admin dashboard',
+		copy: 'See orders, revenue, menu performance, and operational patterns without stitching reports together.',
+		tag: 'Analytics · Reporting',
+		className: 'feature-card feature-card--cream'
+	},
+	{
+		number: '04',
+		title: 'CRM + CMS',
+		copy: 'Know your regulars, shape loyalty, and keep your restaurant content organized from one back office.',
+		tag: 'Customers · Content',
+		className: 'feature-card feature-card--yellow'
+	},
+	{
+		number: '05',
+		title: 'Real-time updates',
+		copy: 'Keep the counter, pass, and back office aligned as every order changes state.',
+		tag: 'One live order flow',
+		className: 'feature-card feature-card--wide feature-card--green'
+	}
+];
 ---
 
 <Layout>
-	<Welcome />
+	<header class="site-header">
+		<a class="brand" href="#top" aria-label="Foodstore home">
+			<span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+			<span>Foodstore</span>
+		</a>
+		<nav aria-label="Primary navigation">
+			<a href="#platform">Platform</a>
+			<a href="#features">Features</a>
+			<a href="#operations">Why Foodstore</a>
+		</nav>
+		<a class="header-cta" href="#contact">Book a walkthrough <span aria-hidden="true">↗</span></a>
+	</header>
+
+	<main id="main-content">
+		<section class="hero" id="top">
+			<div class="hero-orbit hero-orbit--one" aria-hidden="true"></div>
+			<div class="hero-orbit hero-orbit--two" aria-hidden="true"></div>
+			<div class="hero-copy">
+				<p class="eyebrow"><span></span> Restaurant operations, connected</p>
+				<h1>From first tap<br />to final plate.</h1>
+				<p class="hero-intro">
+					Foodstore brings your POS, kitchen, customers, content, and reporting into one calm,
+					real-time operating flow.
+				</p>
+				<div class="hero-actions">
+					<a class="button button--primary" href="#contact">See Foodstore in action <span aria-hidden="true">→</span></a>
+					<a class="text-link" href="#platform">Explore the platform <span aria-hidden="true">↓</span></a>
+				</div>
+				<div class="hero-proof" aria-label="Platform benefits">
+					<div><strong>One order</strong><span>One source of truth</span></div>
+					<div><strong>Every station</strong><span>Always in sync</span></div>
+					<div><strong>Less noise</strong><span>More good service</span></div>
+				</div>
+			</div>
+
+			<div class="service-rail" aria-label="Illustration of a live restaurant order flow">
+				<div class="rail-top">
+					<span>LIVE SERVICE</span>
+					<span class="live-dot"><i></i> Synced now</span>
+				</div>
+				<div class="ticket ticket--primary">
+					<div class="ticket-head">
+						<div><small>TABLE 12</small><strong>#1048</strong></div>
+						<span class="status status--paid">PAID</span>
+					</div>
+					<ul>
+						<li><b>2</b><span>Charred chicken bowl<small>Extra herb sauce</small></span><em>$28</em></li>
+						<li><b>1</b><span>House lemonade<small>Less ice</small></span><em>$6</em></li>
+					</ul>
+					<div class="ticket-total"><span>ORDER TOTAL</span><strong>$34.00</strong></div>
+				</div>
+				<div class="flow-line" aria-hidden="true"><i></i><i></i><i></i></div>
+				<div class="station-grid">
+					<div class="station-card">
+						<div><span class="station-icon">K</span><small>KITCHEN</small></div>
+						<strong>Preparing</strong>
+						<span class="progress"><i></i></span>
+					</div>
+					<div class="station-card station-card--ready">
+						<div><span class="station-icon">✓</span><small>PASS</small></div>
+						<strong>4 ready</strong>
+						<span>Just updated</span>
+					</div>
+				</div>
+				<div class="pulse-note"><i></i><span><strong>Order moved to kitchen</strong><small>Every station updated instantly</small></span><b>NOW</b></div>
+			</div>
+		</section>
+
+		<section class="trust-strip" aria-label="Foodstore operating areas">
+			<p>BUILT FOR THE WHOLE RESTAURANT</p>
+			<div>
+				<span><i>01</i> FRONT OF HOUSE</span>
+				<span><i>02</i> KITCHEN</span>
+				<span><i>03</i> BACK OFFICE</span>
+				<span><i>04</i> GUEST RELATIONSHIPS</span>
+			</div>
+		</section>
+
+		<section class="platform section-shell" id="platform">
+			<div class="section-heading">
+				<p class="kicker">THE OPERATING SYSTEM</p>
+				<h2>One rhythm.<br /><em>Every part of service.</em></h2>
+			</div>
+			<div class="platform-copy">
+				<p>
+					Great restaurants run on timing. Foodstore keeps each team working from the same order,
+					so decisions arrive with context and nothing gets lost between screens.
+				</p>
+				<a class="text-link text-link--red" href="#features">See what connects <span aria-hidden="true">→</span></a>
+			</div>
+			<div class="order-journey">
+				<div class="journey-track" aria-hidden="true"></div>
+				<article><span>01</span><div><small>ORDER</small><h3>Capture it cleanly</h3><p>Menus, modifiers, tables, and payment stay in one simple POS flow.</p></div></article>
+				<article><span>02</span><div><small>MAKE</small><h3>Send it with context</h3><p>The kitchen sees what to make, in what order, and what changed.</p></div></article>
+				<article><span>03</span><div><small>LEARN</small><h3>Turn service into insight</h3><p>Operations, customers, and reporting become one useful picture.</p></div></article>
+			</div>
+		</section>
+
+		<section class="features" id="features">
+			<div class="section-shell">
+				<div class="section-heading section-heading--light">
+					<p class="kicker">ONE CONNECTED PLATFORM</p>
+					<h2>The tools your team needs.<br /><em>None of the handoffs you don’t.</em></h2>
+				</div>
+				<div class="feature-grid">
+					{features.map((feature) => (
+						<article class={feature.className}>
+							<div class="feature-number">{feature.number}<span aria-hidden="true">↗</span></div>
+							<div>
+								<h3>{feature.title}</h3>
+								<p>{feature.copy}</p>
+							</div>
+							<span class="feature-tag">{feature.tag}</span>
+						</article>
+					))}
+				</div>
+			</div>
+		</section>
+
+		<section class="operations section-shell" id="operations">
+			<div class="operations-card">
+				<div class="operations-copy">
+					<p class="kicker">WHY FOODSTORE</p>
+					<h2>Built around the shift,<br /><em>not the spreadsheet.</em></h2>
+					<p>
+						Foodstore is shaped around how restaurant work actually moves: quick decisions at the
+						counter, clear priorities in the kitchen, and useful context for the people running it all.
+					</p>
+				</div>
+				<div class="operations-points">
+					<div><span>01</span><strong>Less re-entry</strong><p>An order stays intact as it moves across the restaurant.</p></div>
+					<div><span>02</span><strong>Clearer service</strong><p>Every team sees the next action, not another inbox.</p></div>
+					<div><span>03</span><strong>Better decisions</strong><p>Live operations and reporting tell the same story.</p></div>
+				</div>
+				<div class="quote-panel">
+					<span class="quote-mark" aria-hidden="true">“</span>
+					<blockquote>One platform should make a busy service feel simpler—not add another thing to manage.</blockquote>
+					<p>THE FOODSTORE PRINCIPLE</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="cta" id="contact">
+			<div class="cta-badge" aria-hidden="true"><span>READY</span><i></i><b>FOR SERVICE</b></div>
+			<p class="kicker">BRING THE WHOLE SHIFT TOGETHER</p>
+			<h2>Run service.<br /><em>Not software.</em></h2>
+			<p>See how Foodstore can connect your restaurant from the first order to the final report.</p>
+			<a class="button button--light" href="mailto:hello@foodstore.local">Book your walkthrough <span aria-hidden="true">→</span></a>
+	</section>
+	</main>
+
+	<footer>
+		<div class="footer-main">
+			<a class="brand brand--footer" href="#top" aria-label="Foodstore home">
+				<span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+				<span>Foodstore</span>
+			</a>
+			<p>One connected operating flow for modern restaurant teams.</p>
+			<div class="footer-links">
+				<a href="#platform">Platform</a><a href="#features">Features</a><a href="#operations">Why Foodstore</a><a href="#contact">Contact</a>
+			</div>
+		</div>
+		<div class="footer-base"><span>© 2026 Foodstore</span><span>BUILT FOR RESTAURANT OPERATIONS</span></div>
+	</footer>
 </Layout>
+
+<style>
+	:global(:root) { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+	:global(*) { box-sizing: border-box; }
+	:global(body) { margin: 0; overflow-x: hidden; background: #f8f3eb; }
+	:global(.skip-link) { position: fixed; top: 1rem; left: 1rem; z-index: 100; transform: translateY(-180%); border-radius: 999px; background: #fff; padding: .75rem 1rem; font-weight: 800; }
+	:global(.skip-link:focus) { transform: translateY(0); }
+	.site-header { position: absolute; z-index: 10; top: 0; left: 50%; display: flex; width: min(1240px, calc(100% - 48px)); height: 92px; transform: translateX(-50%); align-items: center; justify-content: space-between; color: #fff; }
+	.brand { display: inline-flex; align-items: center; gap: .7rem; color: inherit; font-size: 1.25rem; font-weight: 850; letter-spacing: -.04em; text-decoration: none; }
+	.brand-mark { display: grid; width: 28px; height: 28px; transform: rotate(-8deg); grid-template: 1fr 1fr / 1fr 1fr; gap: 3px; }
+	.brand-mark i { display: block; border-radius: 4px; background: #ef573b; }
+	.brand-mark i:first-child { grid-row: span 2; border-radius: 4px 10px 4px 4px; }
+	.brand-mark i:last-child { background: #f1ad3e; }
+	nav { display: flex; gap: 2.1rem; font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
+	nav a, .footer-links a { text-decoration: none; }
+	nav a { color: #d6d0ca; transition: color .2s ease; }
+	nav a:hover { color: #fff; }
+	.header-cta { border: 1px solid #514b46; border-radius: 999px; padding: .7rem 1rem; color: #fff; font-size: .75rem; font-weight: 800; text-decoration: none; }
+	.header-cta span { margin-left: .4rem; color: #f1ad3e; }
+	.hero { position: relative; min-height: 820px; overflow: hidden; background: #171310; color: #fff; }
+	.hero::before { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 72px 72px; content: ''; mask-image: linear-gradient(to right, #000, transparent 62%); }
+	.hero-copy { position: relative; z-index: 2; width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding-top: 188px; }
+	.eyebrow, .kicker { margin: 0 0 1.5rem; color: #dc4c31; font-size: .69rem; font-weight: 850; letter-spacing: .17em; }
+	.eyebrow { display: flex; align-items: center; gap: .65rem; color: #f1ad3e; }
+	.eyebrow span { width: 25px; height: 1px; background: currentColor; }
+	h1, h2 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-weight: 400; letter-spacing: -.055em; }
+	h1 { max-width: 730px; font-size: clamp(4.6rem, 7.6vw, 8rem); line-height: .85; }
+	.hero-intro { max-width: 570px; margin: 2rem 0 0; color: #bcb5ae; font-size: 1.08rem; line-height: 1.65; }
+	.hero-actions { display: flex; align-items: center; gap: 2rem; margin-top: 2rem; }
+	.button { display: inline-flex; align-items: center; justify-content: center; gap: 1rem; border-radius: 999px; padding: .95rem 1.25rem; font-size: .76rem; font-weight: 850; letter-spacing: .015em; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+	.button:hover { transform: translateY(-2px); }
+	.button--primary { background: #df4e32; box-shadow: 0 12px 34px rgba(223,78,50,.2); color: #fff; }
+	.button--primary span, .button--light span { font-size: 1.1rem; }
+	.text-link { padding: .4rem 0; border-bottom: 1px solid #625b55; color: #fff; font-size: .78rem; font-weight: 800; text-decoration: none; }
+	.text-link span { margin-left: .55rem; color: #f1ad3e; }
+	.hero-proof { display: flex; width: 590px; margin-top: 4.6rem; border-top: 1px solid #39332f; }
+	.hero-proof div { width: 33.333%; padding: 1.1rem 1.2rem 0 0; }
+	.hero-proof strong, .hero-proof span { display: block; }
+	.hero-proof strong { font-family: Georgia, serif; font-size: .95rem; font-weight: 400; }
+	.hero-proof span { margin-top: .4rem; color: #766f69; font-size: .61rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+	.service-rail { position: absolute; z-index: 3; top: 156px; left: calc(50% + 200px); width: 440px; transform: rotate(2deg); border: 1px solid #4e4741; border-radius: 26px; background: #24201d; padding: 1rem; box-shadow: 0 35px 100px rgba(0,0,0,.5); }
+	.rail-top { display: flex; align-items: center; justify-content: space-between; padding: .35rem .4rem 1.1rem; color: #9a928b; font-size: .58rem; font-weight: 850; letter-spacing: .14em; }
+	.live-dot { display: flex; align-items: center; gap: .4rem; color: #afa8a2; letter-spacing: 0; }
+	.live-dot i { width: 6px; height: 6px; border-radius: 50%; background: #51a47c; box-shadow: 0 0 0 4px rgba(81,164,124,.12); }
+	.ticket { border-radius: 18px; background: #fcf7ef; color: #171310; padding: 1.2rem; }
+	.ticket-head { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 1px dashed #d9cfc2; padding-bottom: 1rem; }
+	.ticket-head small, .ticket-head strong { display: block; }
+	.ticket-head small { color: #8c8177; font-size: .55rem; font-weight: 850; letter-spacing: .13em; }
+	.ticket-head strong { margin-top: .2rem; font-family: Georgia, serif; font-size: 1.75rem; font-weight: 400; }
+	.status { border-radius: 999px; padding: .45rem .65rem; font-size: .55rem; font-weight: 900; letter-spacing: .08em; }
+	.status--paid { background: #d9eee3; color: #317359; }
+	.ticket ul { margin: 0; padding: .55rem 0; list-style: none; }
+	.ticket li { display: grid; grid-template-columns: 28px 1fr auto; align-items: start; padding: .65rem 0; font-size: .74rem; }
+	.ticket li b { color: #db4b30; }
+	.ticket li small { display: block; margin-top: .18rem; color: #92887e; font-size: .6rem; }
+	.ticket li em { font-style: normal; font-weight: 800; }
+	.ticket-total { display: flex; align-items: end; justify-content: space-between; border-top: 1px solid #e0d7ca; padding-top: .9rem; }
+	.ticket-total span { color: #91867b; font-size: .56rem; font-weight: 850; letter-spacing: .1em; }
+	.ticket-total strong { font-family: Georgia, serif; font-size: 1.4rem; font-weight: 400; }
+	.flow-line { display: flex; height: 42px; margin-left: 42px; align-items: center; justify-content: space-between; border-left: 1px solid #4f4842; }
+	.flow-line::after { width: calc(100% - 68px); height: 1px; background: #4f4842; content: ''; }
+	.flow-line i { display: none; }
+	.station-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+	.station-card { border: 1px solid #4b4540; border-radius: 15px; background: #2e2925; padding: 1rem; }
+	.station-card > div { display: flex; align-items: center; gap: .5rem; }
+	.station-icon { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 7px; background: #e3ab3e; color: #231e19; font-size: .65rem; font-weight: 900; }
+	.station-card small { color: #8c837c; font-size: .55rem; font-weight: 900; letter-spacing: .12em; }
+	.station-card strong { display: block; margin-top: .8rem; font-family: Georgia, serif; font-size: 1.05rem; font-weight: 400; }
+	.progress { display: block; height: 3px; margin-top: .7rem; overflow: hidden; border-radius: 99px; background: #4a433d; }
+	.progress i { display: block; width: 65%; height: 100%; background: #e3ab3e; }
+	.station-card--ready .station-icon { background: #d9eee3; color: #317359; }
+	.station-card--ready > span { color: #78706a; font-size: .58rem; }
+	.pulse-note { display: flex; align-items: center; gap: .65rem; margin-top: .7rem; border-radius: 13px; background: #161310; padding: .8rem; }
+	.pulse-note > i { width: 8px; height: 8px; border-radius: 50%; background: #df4e32; box-shadow: 0 0 0 5px rgba(223,78,50,.12); }
+	.pulse-note span { flex: 1; }
+	.pulse-note strong, .pulse-note small { display: block; }
+	.pulse-note strong { font-size: .63rem; }
+	.pulse-note small { margin-top: .2rem; color: #736b65; font-size: .55rem; }
+	.pulse-note b { color: #df4e32; font-size: .5rem; letter-spacing: .1em; }
+	.hero-orbit { position: absolute; border: 1px solid #332e2a; border-radius: 50%; }
+	.hero-orbit--one { right: -340px; bottom: -370px; width: 900px; height: 900px; }
+	.hero-orbit--two { right: -155px; bottom: -170px; width: 510px; height: 510px; border-color: #463b32; }
+	.trust-strip { display: grid; min-height: 132px; grid-template-columns: minmax(280px, 1fr) 3fr; align-items: center; border-bottom: 1px solid #ddd2c5; background: #efe7dc; padding: 0 max(24px, calc((100% - 1240px) / 2)); }
+	.trust-strip p { color: #8a7e72; font-size: .61rem; font-weight: 900; letter-spacing: .16em; }
+	.trust-strip > div { display: flex; justify-content: space-between; gap: 1rem; }
+	.trust-strip span { display: flex; align-items: center; gap: .65rem; font-family: Georgia, serif; font-size: .73rem; }
+	.trust-strip i { color: #dc4c31; font-family: Inter, sans-serif; font-size: .55rem; font-style: normal; font-weight: 900; }
+	.section-shell { width: min(1240px, calc(100% - 48px)); margin: 0 auto; }
+	.platform { display: grid; grid-template-columns: 1.25fr .75fr; gap: 5rem; padding-top: 130px; padding-bottom: 140px; }
+	.section-heading h2 { font-size: clamp(3.2rem, 5.4vw, 5.8rem); line-height: .93; }
+	.section-heading h2 em { color: #b5a99b; font-style: italic; }
+	.platform-copy { padding-top: 3.8rem; }
+	.platform-copy > p { margin: 0 0 2rem; color: #665c53; font-size: .98rem; line-height: 1.75; }
+	.text-link--red { border-color: #d3c6b9; color: #171310; }
+	.text-link--red span { color: #dc4c31; }
+	.order-journey { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 4.5rem; }
+	.journey-track { position: absolute; top: 24px; right: 16%; left: 16%; height: 1px; background: #d8ccbf; }
+	.order-journey article { position: relative; display: flex; gap: 1.4rem; border-right: 1px solid #dfd4c8; padding: 0 2.7rem; }
+	.order-journey article:first-of-type { padding-left: 0; }
+	.order-journey article:last-child { border: 0; }
+	.order-journey article > span { position: relative; z-index: 2; display: grid; min-width: 48px; height: 48px; place-items: center; border: 1px solid #d4c7ba; border-radius: 50%; background: #f8f3eb; color: #dc4c31; font-size: .6rem; font-weight: 900; }
+	.order-journey small { color: #dc4c31; font-size: .57rem; font-weight: 900; letter-spacing: .14em; }
+	.order-journey h3 { margin: .55rem 0 .65rem; font-family: Georgia, serif; font-size: 1.25rem; font-weight: 400; }
+	.order-journey p { margin: 0; color: #756a60; font-size: .77rem; line-height: 1.6; }
+	.features { background: #171310; padding: 130px 0 140px; color: #fff; }
+	.section-heading--light h2 em { color: #6e6660; }
+	.feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-top: 4.5rem; }
+	.feature-card { display: flex; min-height: 360px; flex-direction: column; justify-content: space-between; border-radius: 20px; padding: 1.5rem; color: #171310; }
+	.feature-card--wide { grid-column: span 2; }
+	.feature-card--red { background: #dd4d31; color: #fff; }
+	.feature-card--dark { border: 1px solid #45403b; background: #28231f; color: #fff; }
+	.feature-card--cream { background: #f5eee4; }
+	.feature-card--yellow { background: #e7ad3e; }
+	.feature-card--green { background: #244d3d; color: #fff; }
+	.feature-number { display: flex; align-items: center; justify-content: space-between; font-size: .62rem; font-weight: 900; }
+	.feature-number span { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: .8rem; opacity: .5; }
+	.feature-card h3 { margin: 0 0 .8rem; font-family: Georgia, serif; font-size: clamp(2rem, 3.2vw, 3.4rem); font-weight: 400; letter-spacing: -.04em; }
+	.feature-card p { max-width: 480px; margin: 0; font-size: .83rem; line-height: 1.6; opacity: .7; }
+	.feature-tag { align-self: flex-start; margin-top: 2rem; border: 1px solid currentColor; border-radius: 999px; padding: .55rem .7rem; font-size: .55rem; font-weight: 850; letter-spacing: .08em; opacity: .55; }
+	.operations { padding-top: 140px; padding-bottom: 140px; }
+	.operations-card { display: grid; grid-template-columns: 1.1fr .9fr; overflow: hidden; border-radius: 28px; background: #ede4d8; }
+	.operations-copy { padding: 4.5rem; }
+	.operations-copy h2 { font-size: clamp(3.3rem, 5.2vw, 5.5rem); line-height: .92; }
+	.operations-copy h2 em { color: #ab9e91; font-style: italic; }
+	.operations-copy > p:last-child { max-width: 570px; margin: 2rem 0 0; color: #6d6258; font-size: .9rem; line-height: 1.75; }
+	.operations-points { display: grid; grid-template-columns: repeat(3, 1fr); grid-column: 1 / -1; border-top: 1px solid #d4c7b9; }
+	.operations-points div { border-right: 1px solid #d4c7b9; padding: 2.2rem; }
+	.operations-points span { display: block; margin-bottom: 3.5rem; color: #dd4d31; font-size: .57rem; font-weight: 900; }
+	.operations-points strong { display: block; font-family: Georgia, serif; font-size: 1.4rem; font-weight: 400; }
+	.operations-points p { margin: .8rem 0 0; color: #74695f; font-size: .74rem; line-height: 1.55; }
+	.quote-panel { display: flex; min-height: 100%; flex-direction: column; justify-content: space-between; background: #dc4d31; padding: 3.2rem; color: #fff; }
+	.quote-mark { font-family: Georgia, serif; font-size: 5rem; line-height: .7; opacity: .45; }
+	blockquote { margin: 3rem 0; font-family: Georgia, serif; font-size: clamp(1.7rem, 2.4vw, 2.55rem); line-height: 1.15; letter-spacing: -.035em; }
+	.quote-panel p { margin: 0; font-size: .55rem; font-weight: 900; letter-spacing: .15em; opacity: .65; }
+	.cta { position: relative; display: flex; min-height: 640px; overflow: hidden; flex-direction: column; align-items: center; justify-content: center; background: #df4e32; padding: 6rem 1.5rem; color: #fff; text-align: center; }
+	.cta::before, .cta::after { position: absolute; width: 560px; height: 560px; border: 1px solid rgba(255,255,255,.15); border-radius: 50%; content: ''; }
+	.cta::before { left: -250px; bottom: -320px; }
+	.cta::after { top: -350px; right: -220px; }
+	.cta .kicker { color: #611d12; }
+	.cta h2 { font-size: clamp(4rem, 7vw, 7.4rem); line-height: .84; }
+	.cta h2 em { color: #f6b04a; font-style: italic; }
+	.cta > p:not(.kicker) { max-width: 540px; margin: 2rem auto; color: #f7c7bd; font-size: .9rem; line-height: 1.65; }
+	.button--light { background: #fff7ed; color: #35140f; }
+	.cta-badge { position: absolute; top: 100px; left: 8%; display: grid; width: 110px; height: 110px; transform: rotate(-12deg); place-items: center; border: 1px solid rgba(255,255,255,.5); border-radius: 50%; font-size: .48rem; font-weight: 900; letter-spacing: .12em; }
+	.cta-badge i { width: 26px; height: 1px; background: #fff; }
+	footer { background: #171310; padding: 4.5rem max(24px, calc((100% - 1240px) / 2)) 1.5rem; color: #fff; }
+	.footer-main { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: start; padding-bottom: 4.5rem; }
+	.brand--footer { font-size: 1.5rem; }
+	.footer-main > p { max-width: 300px; margin: .2rem 0 0; color: #77706a; font-family: Georgia, serif; font-size: .9rem; line-height: 1.5; }
+	.footer-links { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: .7rem; font-weight: 750; }
+	.footer-base { display: flex; justify-content: space-between; border-top: 1px solid #342f2b; padding-top: 1.4rem; color: #69625c; font-size: .52rem; font-weight: 850; letter-spacing: .12em; }
+
+	@media (max-width: 1020px) {
+		nav { display: none; }
+		.hero { min-height: 1080px; }
+		.hero-copy { padding-top: 170px; }
+		.hero-intro { max-width: 520px; }
+		.service-rail { top: 585px; left: 50%; transform: translateX(-50%) rotate(1deg); }
+		.hero-proof { margin-top: 3.2rem; }
+		.platform { grid-template-columns: 1fr; gap: 1rem; }
+		.platform-copy { max-width: 620px; padding-top: 0; }
+		.order-journey { margin-top: 3rem; }
+		.feature-grid { grid-template-columns: repeat(2, 1fr); }
+		.feature-card--wide { grid-column: span 1; }
+		.feature-card:last-child { grid-column: 1 / -1; }
+		.operations-copy { padding: 3.2rem; }
+	}
+
+	@media (max-width: 720px) {
+		.site-header { width: calc(100% - 32px); height: 76px; }
+		.header-cta { padding: .65rem .8rem; font-size: .65rem; }
+		.header-cta span { display: none; }
+		.hero { min-height: 1120px; }
+		.hero-copy, .section-shell { width: calc(100% - 32px); }
+		.hero-copy { padding-top: 132px; }
+		h1 { font-size: clamp(3.6rem, 17vw, 5.2rem); line-height: .88; }
+		.hero-intro { font-size: .93rem; }
+		.hero-actions { align-items: flex-start; flex-direction: column; gap: 1rem; }
+		.hero-proof { display: none; }
+		.service-rail { top: 570px; width: min(400px, calc(100% - 32px)); }
+		.trust-strip { display: block; padding: 2rem 1rem; }
+		.trust-strip > div { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-top: 1.5rem; }
+		.trust-strip span { font-size: .62rem; }
+		.platform, .features, .operations { padding-top: 90px; padding-bottom: 90px; }
+		.section-heading h2 { font-size: 3.2rem; }
+		.order-journey { display: block; }
+		.journey-track { display: none; }
+		.order-journey article, .order-journey article:first-of-type { gap: 1rem; border-right: 0; border-bottom: 1px solid #ddd1c5; padding: 1.5rem 0; }
+		.feature-grid { grid-template-columns: 1fr; margin-top: 3rem; }
+		.feature-card, .feature-card:last-child { min-height: 310px; grid-column: auto; }
+		.feature-card h3 { font-size: 2.5rem; }
+		.operations-card { display: block; }
+		.operations-copy { padding: 2rem; }
+		.operations-copy h2 { font-size: 3.25rem; }
+		.quote-panel { min-height: 390px; padding: 2rem; }
+		.operations-points { display: block; }
+		.operations-points div { border-right: 0; border-bottom: 1px solid #d4c7b9; padding: 2rem; }
+		.operations-points span { margin-bottom: 1.5rem; }
+		.cta { min-height: 590px; }
+		.cta h2 { font-size: 4rem; }
+		.cta-badge { top: 40px; left: 5%; width: 80px; height: 80px; }
+		.footer-main { grid-template-columns: 1fr; gap: 2rem; }
+		.footer-links { max-width: 260px; }
+		.footer-base { gap: 1rem; flex-direction: column; }
+	}
+
+	@media (max-width: 390px) {
+		.brand { font-size: 1.05rem; }
+		.header-cta { padding: .6rem .7rem; }
+		.hero { min-height: 1170px; }
+		.service-rail { top: 600px; }
+		.ticket { padding: 1rem; }
+		.trust-strip > div { grid-template-columns: 1fr; }
+	}
+</style>

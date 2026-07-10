@@ -20,6 +20,10 @@ export interface Order {
 	note?: string;
 	customerName?: string;
 	customerPhone?: string;
+	channel?: 'kiosk' | 'table_qr';
+	fulfillmentType?: 'table_service' | 'counter_eat_in' | 'takeaway';
+	paymentSelection?: 'digital' | 'pay_at_counter';
+	unpaidExpiresAt?: string;
 	history?: OrderStatusHistory[];
 	qrPaymentUrl?: string;
 	createdAt: string;
@@ -48,13 +52,7 @@ export interface OrderAddon {
 }
 
 export type OrderStatus =
-	| 'pending'
-	| 'confirmed'
-	| 'preparing'
-	| 'ready'
-	| 'served'
-	| 'paid'
-	| 'cancelled';
+	'pending' | 'confirmed' | 'preparing' | 'ready' | 'served' | 'paid' | 'cancelled';
 
 export interface OrderCreateDto {
 	sourceId?: string;

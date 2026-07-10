@@ -43,7 +43,7 @@ export async function apiClient<T>(
     const body = await res
       .json()
       .catch(() => ({ message: `HTTP ${res.status}` }));
-    throw new Error(body.message || body.title || `Request failed`);
+    throw new Error(body.error?.message || body.message || body.title || `Request failed`);
   }
 
   return res.json();
@@ -67,7 +67,7 @@ export async function downloadApiFile(
     const body = await res
       .json()
       .catch(() => ({ message: `HTTP ${res.status}` }));
-    throw new Error(body.message || body.title || "Download failed");
+    throw new Error(body.error?.message || body.message || body.title || "Download failed");
   }
   const blob = await res.blob();
   const disposition = res.headers.get("content-disposition") ?? "";

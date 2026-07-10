@@ -14,7 +14,7 @@ namespace FoodstoreApi.Web.Controllers;
 [ApiController]
 [Route("api/admin/orders")]
 [Authorize]
-public class OrdersController(IOrderService service, IHubContext<AppHub> hubContext) : ControllerBase
+public class OrdersController(IOrderService service, IHubContext<AppHub> hubContext, IHubContext<CustomerOrderHub> customerHub) : ControllerBase
 {
     [HttpGet]
     [RequirePermission("order.view")]
@@ -87,6 +87,7 @@ public class OrdersController(IOrderService service, IHubContext<AppHub> hubCont
             await BroadcastAsync(order.BranchId, "ReceiveOrderUpdate", order, cancellationToken);
             await BroadcastAsync(order.BranchId, "ReceiveTableUpdate", new { order.BranchId }, cancellationToken);
             await BroadcastAsync(order.BranchId, "ReceiveNewOrder", order, cancellationToken);
+            await customerHub.Clients.Group(CustomerOrderGroups.Order(order.Id)).SendAsync("ReceivePaymentUpdate", new { order.Id, order.Status }, cancellationToken);
             return ApiResult.Success(order);
         }
         catch (Exception ex)
@@ -137,6 +138,7 @@ public class OrdersController(IOrderService service, IHubContext<AppHub> hubCont
             if (!result) return ApiResult.NotFound();
             var order = await service.GetByIdAsync(id, cancellationToken);
             await BroadcastAsync(order?.BranchId, "ReceiveOrderUpdate", new { Id = id, Status = request.Status }, cancellationToken);
+            await customerHub.Clients.Group(CustomerOrderGroups.Order(id)).SendAsync("ReceiveOrderUpdate", new { Id = id, Status = request.Status }, cancellationToken);
             if (request.Status == OrderStatus.Paid)
                 await BroadcastAsync(order?.BranchId, "ReceiveSourceUpdate", new { order?.BranchId }, cancellationToken);
 

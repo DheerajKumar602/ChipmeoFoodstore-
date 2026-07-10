@@ -8,6 +8,7 @@
 
 	let { children } = $props();
 	let checking = $state(true);
+	let isCustomerOrdering = $derived($page.url.pathname.startsWith('/order/'));
 
 	onMount(() => {
 		auth.checkAuth();
@@ -42,7 +43,9 @@
 	});
 </script>
 
-<LandscapePrompt />
+{#if !isCustomerOrdering}
+	<LandscapePrompt />
+{/if}
 
 {#if !checking}
 	{@render children()}

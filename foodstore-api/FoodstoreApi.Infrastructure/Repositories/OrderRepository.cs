@@ -40,6 +40,17 @@ public class OrderRepository(StoreDbContext context) : IOrderRepository
             .FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
     }
 
+    public Task<Order?> GetPublicByCodeAsync(string orderCode, CancellationToken cancellationToken = default) =>
+        _context.Orders.IgnoreQueryFilters().AsNoTracking()
+            .Include(o => o.Branch!).ThenInclude(branch => branch.Organization)
+            .Include(o => o.Source)
+            .Include(o => o.OrderItems).ThenInclude(item => item.OrderItemAddons)
+            .SingleOrDefaultAsync(o => o.OrderCode == orderCode && o.Channel != null, cancellationToken);
+
+    public Task<Order?> GetByPublicIdempotencyKeyAsync(Guid branchId, string key, CancellationToken cancellationToken = default) =>
+        _context.Orders.IgnoreQueryFilters().AsNoTracking()
+            .SingleOrDefaultAsync(o => o.BranchId == branchId && o.PublicIdempotencyKey == key, cancellationToken);
+
     public async Task<Order> CreateAsync(Order order, CancellationToken cancellationToken = default)
     {
         _context.Orders.Add(order);
@@ -168,4 +179,11 @@ public class OrderRepository(StoreDbContext context) : IOrderRepository
             .OrderBy(o => o.CreatedAt)
             .ToListAsync(cancellationToken);
     }
+
+    public Task<int> CancelExpiredPublicOrdersAsync(DateTime now, CancellationToken cancellationToken = default) =>
+        _context.Orders.IgnoreQueryFilters()
+            .Where(o => o.Channel != null && o.Status == OrderStatus.Pending && o.UnpaidExpiresAt <= now)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(o => o.Status, OrderStatus.Cancelled)
+                .SetProperty(o => o.UpdatedAt, now), cancellationToken);
 }

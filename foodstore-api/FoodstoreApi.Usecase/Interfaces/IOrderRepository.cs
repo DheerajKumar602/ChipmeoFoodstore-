@@ -5,6 +5,8 @@ public interface IOrderRepository
 {
     Task<IEnumerable<Order>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Order?> GetPublicByCodeAsync(string orderCode, CancellationToken cancellationToken = default);
+    Task<Order?> GetByPublicIdempotencyKeyAsync(Guid branchId, string key, CancellationToken cancellationToken = default);
     Task<Order> CreateAsync(Order order, CancellationToken cancellationToken = default);
     Task<bool> UpdateAsync(Order order, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
@@ -18,4 +20,5 @@ public interface IOrderRepository
     Task AddHistoryAsync(OrderStatusHistory history, CancellationToken cancellationToken = default);
     Task<int> CountActiveOrdersBySourceIdAsync(Guid sourceId, Guid? excludeOrderId = null, CancellationToken cancellationToken = default);
     Task<IEnumerable<Order>> GetPaidOrdersForKitchenAsync(CancellationToken cancellationToken = default);
+    Task<int> CancelExpiredPublicOrdersAsync(DateTime now, CancellationToken cancellationToken = default);
 }

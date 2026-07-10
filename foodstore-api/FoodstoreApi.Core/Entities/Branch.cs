@@ -15,6 +15,11 @@ public class Branch : IAuditableEntity
     public string? OpeningHoursJson { get; set; }
     public string? TaxSettingsJson { get; set; }
     public string? KitchenRouting { get; set; }
+    public bool PublicOrderingEnabled { get; set; }
+    public bool PublicOrderingDigitalPaymentEnabled { get; set; } = true;
+    public bool PublicOrderingCounterPaymentEnabled { get; set; } = true;
+    public int PublicOrderingExpiryMinutes { get; set; } = 15;
+    public string? PublicOrderingKioskTokenHash { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

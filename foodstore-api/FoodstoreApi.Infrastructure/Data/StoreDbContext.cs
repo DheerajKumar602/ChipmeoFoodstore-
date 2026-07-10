@@ -110,6 +110,11 @@ public partial class StoreDbContext : IdentityDbContext<ApplicationUser, Applica
             entity.Property(e => e.OpeningHoursJson).HasColumnType("jsonb").HasColumnName("opening_hours");
             entity.Property(e => e.TaxSettingsJson).HasColumnType("jsonb").HasColumnName("tax_settings");
             entity.Property(e => e.KitchenRouting).HasMaxLength(200).HasColumnName("kitchen_routing");
+            entity.Property(e => e.PublicOrderingEnabled).HasColumnName("public_ordering_enabled").HasDefaultValue(false);
+            entity.Property(e => e.PublicOrderingDigitalPaymentEnabled).HasColumnName("public_ordering_digital_payment_enabled").HasDefaultValue(true);
+            entity.Property(e => e.PublicOrderingCounterPaymentEnabled).HasColumnName("public_ordering_counter_payment_enabled").HasDefaultValue(true);
+            entity.Property(e => e.PublicOrderingExpiryMinutes).HasColumnName("public_ordering_expiry_minutes").HasDefaultValue(15);
+            entity.Property(e => e.PublicOrderingKioskTokenHash).HasMaxLength(64).HasColumnName("public_ordering_kiosk_token_hash");
             entity.Property(e => e.IsActive).HasColumnName("is_active").HasDefaultValue(true);
             entity.ConfigureAudit();
             entity.HasIndex(e => new { e.OrganizationId, e.Code }).IsUnique();
@@ -375,6 +380,8 @@ public partial class StoreDbContext : IdentityDbContext<ApplicationUser, Applica
             entity.Property(e => e.Name).HasMaxLength(50).HasColumnName("name").UseCollation("vi_ci_ai");
             entity.Property(e => e.BranchId).HasColumnName("branch_id");
             entity.Property(e => e.IsActive).HasColumnName("is_active");
+            entity.Property(e => e.PublicOrderingTokenHash).HasMaxLength(64).HasColumnName("public_ordering_token_hash");
+            entity.Property(e => e.PublicOrderingTokenRotatedAt).HasColumnName("public_ordering_token_rotated_at");
             entity.ConfigureAudit();
             entity.HasIndex(e => e.BranchId);
             entity.HasOne(e => e.Branch).WithMany(e => e.Sources).HasForeignKey(e => e.BranchId).OnDelete(DeleteBehavior.SetNull);
@@ -401,11 +408,20 @@ public partial class StoreDbContext : IdentityDbContext<ApplicationUser, Applica
             entity.Property(e => e.PaidAt).HasColumnName("paid_at");
             entity.Property(e => e.Status).HasMaxLength(20).HasColumnName("status");
             entity.Property(e => e.Note).HasMaxLength(500).HasColumnName("note").UseCollation("vi_ci_ai");
+            entity.Property(e => e.Channel).HasMaxLength(20).HasColumnName("channel");
+            entity.Property(e => e.FulfillmentType).HasMaxLength(30).HasColumnName("fulfillment_type");
+            entity.Property(e => e.PaymentSelection).HasMaxLength(30).HasColumnName("payment_selection");
+            entity.Property(e => e.GuestName).HasMaxLength(100).HasColumnName("guest_name");
+            entity.Property(e => e.GuestPhone).HasMaxLength(30).HasColumnName("guest_phone");
+            entity.Property(e => e.PublicAccessTokenHash).HasMaxLength(64).HasColumnName("public_access_token_hash");
+            entity.Property(e => e.PublicIdempotencyKey).HasMaxLength(120).HasColumnName("public_idempotency_key");
+            entity.Property(e => e.UnpaidExpiresAt).HasColumnName("unpaid_expires_at");
             entity.Property(e => e.PrintedAt).HasColumnName("printed_at");
             entity.ConfigureAudit();
 
             entity.HasIndex(e => e.OrderCode).IsUnique();
             entity.HasIndex(e => e.BranchId);
+            entity.HasIndex(e => new { e.BranchId, e.PublicIdempotencyKey }).IsUnique();
 
             entity.HasOne(e => e.Branch)
                 .WithMany(e => e.Orders)

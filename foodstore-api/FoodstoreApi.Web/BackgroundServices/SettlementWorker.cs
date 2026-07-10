@@ -11,8 +11,19 @@ public sealed class SettlementWorker(IServiceScopeFactory scopeFactory, ILogger<
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(Interval);
-        do { try { await GenerateAsync(stoppingToken); } catch (Exception ex) { logger.LogError(ex, "Settlement generation cycle failed"); } }
-        while (await timer.WaitForNextTickAsync(stoppingToken));
+        do
+        {
+            try { await GenerateAsync(stoppingToken); }
+            catch (OperationCanceledException) { return; }
+            catch (Exception ex) { logger.LogError(ex, "Settlement generation cycle failed"); }
+        }
+        while (!stoppingToken.IsCancellationRequested && await SafeWaitForNextTickAsync(timer, stoppingToken));
+    }
+
+    private static async ValueTask<bool> SafeWaitForNextTickAsync(PeriodicTimer timer, CancellationToken ct)
+    {
+        try { return await timer.WaitForNextTickAsync(ct); }
+        catch (OperationCanceledException) { return false; }
     }
     private async Task GenerateAsync(CancellationToken ct)
     {

@@ -9,4 +9,5 @@ public interface ISourceRepository
     Task<Source> CreateAsync(Source source, CancellationToken cancellationToken = default);
     Task<bool> UpdateAsync(Source source, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Source?> GetPublicOrderingSourceAsync(Guid branchId, string tokenHash, CancellationToken cancellationToken = default);
 }

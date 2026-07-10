@@ -1,21 +1,21 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { usePathname, useRouter } from "next/navigation"
+import * as React from "react";
+import { usePathname, useRouter } from "next/navigation";
 
-import { NavMain } from "@/components/nav-main"
-import { NavUser } from "@/components/nav-user"
-import { SettingsDialog } from "@/components/settings-dialog"
-import { TeamSwitcher } from "@/components/team-switcher"
-import { organizationService } from "@/lib/services/organization-service"
-import type { OrganizationBranch } from "@/lib/types"
+import { NavMain } from "@/components/nav-main";
+import { NavUser } from "@/components/nav-user";
+import { SettingsDialog } from "@/components/settings-dialog";
+import { TeamSwitcher } from "@/components/team-switcher";
+import { organizationService } from "@/lib/services/organization-service";
+import type { OrganizationBranch } from "@/lib/types";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
   SidebarRail,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
 import {
   GalleryVerticalEndIcon,
   FileTextIcon,
@@ -37,9 +37,9 @@ import {
   Trophy,
   ReceiptTextIcon,
   Building2,
-} from "lucide-react"
+} from "lucide-react";
 
-type Module = "food" | "employees" | "crm" | "cms"
+type Module = "food" | "employees" | "crm" | "cms";
 
 const teams: { name: string; logo: React.ReactNode; plan: string }[] = [
   {
@@ -62,18 +62,21 @@ const teams: { name: string; logo: React.ReactNode; plan: string }[] = [
     logo: <FileTextIcon />,
     plan: "Content & News",
   },
-]
+];
 
 const currentModuleName: Record<Module, string> = {
   food: "Restaurant Management",
   employees: "Employee Management",
   crm: "Customer Management",
   cms: "Content Management",
-}
+};
 
 const foodNav: {
-  title: string; url?: string; icon: React.ReactNode; isActive?: boolean;
-  items?: { title: string; url: string }[]
+  title: string;
+  url?: string;
+  icon: React.ReactNode;
+  isActive?: boolean;
+  items?: { title: string; url: string }[];
 }[] = [
   {
     title: "Overview",
@@ -115,9 +118,7 @@ const foodNav: {
   {
     title: "Promotions",
     icon: <PercentIcon />,
-    items: [
-      { title: "Discount Codes", url: "/admin/food/discounts" },
-    ],
+    items: [{ title: "Discount Codes", url: "/admin/food/discounts" }],
   },
   {
     title: "Payment",
@@ -126,6 +127,11 @@ const foodNav: {
       { title: "Transactions", url: "/admin/food/payments/dashboard" },
       { title: "Payment Settings", url: "/admin/food/payment-settings" },
     ],
+  },
+  {
+    title: "Public Ordering",
+    url: "/admin/food/public-ordering",
+    icon: <SmartphoneIcon />,
   },
   {
     title: "E-Invoice",
@@ -137,9 +143,22 @@ const foodNav: {
       { title: "Settings", url: "/admin/food/e-invoice/settings" },
     ],
   },
-  { title: "Finance", icon: <Landmark />, items: [{ title: "Wallet & Ledger", url: "/admin/food/finance/dashboard" }, { title: "Financial Reports", url: "/admin/food/reports/dashboard" }, { title: "Operations", url: "/admin/food/finance/operations" }, { title: "Settlements", url: "/admin/food/settlements/dashboard" }] },
-  { title: "Branches", url: "/admin/food/organizations/dashboard", icon: <Building2 /> },
-]
+  {
+    title: "Finance",
+    icon: <Landmark />,
+    items: [
+      { title: "Wallet & Ledger", url: "/admin/food/finance/dashboard" },
+      { title: "Financial Reports", url: "/admin/food/reports/dashboard" },
+      { title: "Operations", url: "/admin/food/finance/operations" },
+      { title: "Settlements", url: "/admin/food/settlements/dashboard" },
+    ],
+  },
+  {
+    title: "Branches",
+    url: "/admin/food/organizations/dashboard",
+    icon: <Building2 />,
+  },
+];
 
 const employeeNav = [
   {
@@ -157,7 +176,7 @@ const employeeNav = [
       { title: "Permissions", url: "/admin/employees/role-permissions" },
     ],
   },
-]
+];
 
 const crmNav = [
   {
@@ -176,7 +195,7 @@ const crmNav = [
     url: "/admin/crm/leaderboard",
     icon: <Trophy />,
   },
-]
+];
 
 const cmsNav = [
   {
@@ -205,60 +224,106 @@ const cmsNav = [
     url: "/admin/cms/settings",
     icon: <Settings2Icon />,
   },
-]
+];
 
 const moduleMap: Record<Module, typeof foodNav> = {
   food: foodNav,
   employees: employeeNav,
   crm: crmNav,
   cms: cmsNav,
-}
+};
 
 function getModuleFromPath(path: string): Module {
-  if (path.startsWith("/admin/employees")) return "employees"
-  if (path.startsWith("/admin/crm")) return "crm"
-  if (path.startsWith("/admin/cms")) return "cms"
-  return "food"
+  if (path.startsWith("/admin/employees")) return "employees";
+  if (path.startsWith("/admin/crm")) return "crm";
+  if (path.startsWith("/admin/cms")) return "cms";
+  return "food";
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const pathname = usePathname()
-  const router = useRouter()
-  const [settingsTab, setSettingsTab] = React.useState<"profile" | "settings" | null>(null)
-  const [branches, setBranches] = React.useState<(OrganizationBranch & { organizationName: string })[]>([])
-  const [activeBranchId, setActiveBranchId] = React.useState("")
+  const pathname = usePathname();
+  const router = useRouter();
+  const [settingsTab, setSettingsTab] = React.useState<
+    "profile" | "settings" | null
+  >(null);
+  const [branches, setBranches] = React.useState<
+    (OrganizationBranch & { organizationName: string })[]
+  >([]);
+  const [activeBranchId, setActiveBranchId] = React.useState("");
 
   React.useEffect(() => {
-    organizationService.list().then((organizations) => {
-      const items = organizations.flatMap((organization) => organization.branches.filter((branch) => branch.isActive).map((branch) => ({ ...branch, organizationName: organization.name })))
-      setBranches(items)
-      const stored = window.localStorage.getItem("foodstore_admin_branch_id")
-      const selected = items.some((branch) => branch.id === stored) ? stored! : items[0]?.id ?? ""
-      setActiveBranchId(selected)
-      if (selected) window.localStorage.setItem("foodstore_admin_branch_id", selected)
-    }).catch(() => undefined)
-  }, [])
+    organizationService
+      .list()
+      .then((organizations) => {
+        const items = organizations.flatMap((organization) =>
+          organization.branches
+            .filter((branch) => branch.isActive)
+            .map((branch) => ({
+              ...branch,
+              organizationName: organization.name,
+            })),
+        );
+        setBranches(items);
+        const stored = window.localStorage.getItem("foodstore_admin_branch_id");
+        const selected = items.some((branch) => branch.id === stored)
+          ? stored!
+          : (items[0]?.id ?? "");
+        setActiveBranchId(selected);
+        if (selected)
+          window.localStorage.setItem("foodstore_admin_branch_id", selected);
+      })
+      .catch(() => undefined);
+  }, []);
 
-  const currentModule = getModuleFromPath(pathname)
-  const navItems = moduleMap[currentModule]
-  const activeTeam = teams.find((t) => t.name === currentModuleName[currentModule]) ?? teams[0]
+  const currentModule = getModuleFromPath(pathname);
+  const navItems = moduleMap[currentModule];
+  const activeTeam =
+    teams.find((t) => t.name === currentModuleName[currentModule]) ?? teams[0];
 
-  function handleTeamChange(team: { name: string; logo: React.ReactNode; plan: string }) {
+  function handleTeamChange(team: {
+    name: string;
+    logo: React.ReactNode;
+    plan: string;
+  }) {
     const routeMap: Record<string, Module> = {
       "Restaurant Management": "food",
       "Employee Management": "employees",
       "Customer Management": "crm",
       "Content Management": "cms",
-    }
-    router.push(`/admin/${routeMap[team.name] ?? "food"}`)
+    };
+    router.push(`/admin/${routeMap[team.name] ?? "food"}`);
   }
 
   return (
     <>
       <Sidebar collapsible="icon" {...props}>
         <SidebarHeader>
-          <TeamSwitcher teams={teams} activeTeam={activeTeam} onTeamChange={handleTeamChange} />
-          {branches.length > 0 && <select aria-label="Active restaurant branch" className="h-9 w-full rounded-md border bg-sidebar px-2 text-xs" value={activeBranchId} onChange={(event) => { window.localStorage.setItem("foodstore_admin_branch_id", event.target.value); setActiveBranchId(event.target.value); window.location.reload() }}>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.organizationName} — {branch.name}</option>)}</select>}
+          <TeamSwitcher
+            teams={teams}
+            activeTeam={activeTeam}
+            onTeamChange={handleTeamChange}
+          />
+          {branches.length > 0 && (
+            <select
+              aria-label="Active restaurant branch"
+              className="h-9 w-full rounded-md border bg-sidebar px-2 text-xs"
+              value={activeBranchId}
+              onChange={(event) => {
+                window.localStorage.setItem(
+                  "foodstore_admin_branch_id",
+                  event.target.value,
+                );
+                setActiveBranchId(event.target.value);
+                window.location.reload();
+              }}
+            >
+              {branches.map((branch) => (
+                <option key={branch.id} value={branch.id}>
+                  {branch.organizationName} — {branch.name}
+                </option>
+              ))}
+            </select>
+          )}
         </SidebarHeader>
         <SidebarContent>
           <NavMain items={navItems} />
@@ -270,5 +335,5 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </Sidebar>
       <SettingsDialog tab={settingsTab} onClose={() => setSettingsTab(null)} />
     </>
-  )
+  );
 }

@@ -2,6 +2,8 @@
 using FoodstoreApi.Usecase.DTOs.Order;
 using FoodstoreApi.Usecase.Interfaces;
 using FoodstoreApi.Core.Entities;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace FoodstoreApi.Usecase.Services;
 
@@ -216,7 +218,7 @@ public class OrderService(
             if (menuItemId.HasValue)
             {
                 var menuItem = await _menuItemRepo.GetByIdAsync(menuItemId.Value, cancellationToken);
-                if (menuItem == null) throw new Exception($"Menu item {menuItemId} not found");
+                if (menuItem == null || menuItem.IsActive != true) throw new Exception($"Menu item {menuItemId} is unavailable");
                 
                 unitPrice = menuItem.Price;
                 itemName = menuItem.Name;
@@ -224,7 +226,7 @@ public class OrderService(
             else if (comboId.HasValue)
             {
                 var combo = await _comboRepo.GetByIdAsync(comboId.Value, cancellationToken);
-                if (combo == null) throw new Exception($"Combo {comboId} not found");
+                if (combo == null || combo.IsActive != true) throw new Exception($"Combo {comboId} is unavailable");
                 
                 unitPrice = combo.ComboPrice;
                 itemName = combo.Name;
@@ -244,7 +246,7 @@ public class OrderService(
                 foreach (var addonDto in itemDto.Addons)
                 {
                     var addon = await _addonRepo.GetByIdAsync(addonDto.AddonId, cancellationToken);
-                    if (addon == null) throw new Exception($"Addon {addonDto.AddonId} not found");
+                    if (addon == null || addon.IsActive != true) throw new Exception($"Addon {addonDto.AddonId} is unavailable");
 
                     var addonPrice = addon.Price;
                     var addonSubtotal = addonPrice * addonDto.Quantity;
@@ -301,6 +303,124 @@ public class OrderService(
         
         return (orderItems, subtotal, discountAmount, vatAmount, totalAmount, discount);
     }
+
+    public async Task<FoodstoreApi.Usecase.DTOs.PublicOrdering.PublicOrderCreatedDto> CreatePublicAsync(
+        FoodstoreApi.Usecase.DTOs.PublicOrdering.CreatePublicOrderDto dto, Guid branchId, Guid? sourceId,
+        string channel, string idempotencyKey, string currency, int expiryMinutes, Guid? customerId = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!PublicOrderChannel.All.Contains(channel)) throw new InvalidOperationException("Invalid ordering channel.");
+        if (!PublicOrderFulfillment.All.Contains(dto.FulfillmentType)) throw new InvalidOperationException("Invalid fulfillment type.");
+        if (!PublicOrderPaymentSelection.All.Contains(dto.PaymentSelection)) throw new InvalidOperationException("Invalid payment selection.");
+        if (string.IsNullOrWhiteSpace(dto.GuestName) || dto.GuestName.Trim().Length > 100) throw new InvalidOperationException("A valid customer name is required.");
+        if (string.IsNullOrWhiteSpace(dto.GuestPhone) || dto.GuestPhone.Trim().Length > 30) throw new InvalidOperationException("A valid phone number is required.");
+        if (dto.Items.Count is < 1 or > 50 || dto.Items.Any(item => item.Quantity is < 1 or > 25)) throw new InvalidOperationException("The order contains invalid quantities.");
+
+        var normalizedKey = idempotencyKey.Trim();
+        if (normalizedKey.Length is < 8 or > 120) throw new InvalidOperationException("A valid idempotency key is required.");
+        var existing = await _orderRepo.GetByPublicIdempotencyKeyAsync(branchId, normalizedKey, cancellationToken);
+        if (existing is not null)
+            return MapPublicCreated(existing, currency, CreateAccessToken(existing.Id, normalizedKey));
+
+        var createDto = new CreateOrderDto
+        {
+            SourceId = sourceId,
+            CustomerId = customerId,
+            Note = dto.Note,
+            DiscountCode = dto.DiscountCode,
+            Items = dto.Items
+        };
+        var details = await CalculateOrderDetailsAsync(createDto, branchId, cancellationToken);
+        if (details.Discount is not null)
+        {
+            details.Discount.UsedCount = (details.Discount.UsedCount ?? 0) + 1;
+            await _discountRepo.UpdateAsync(details.Discount, cancellationToken);
+        }
+
+        var now = DateTime.UtcNow;
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            OrderCode = await GenerateOrderCodeAsync(cancellationToken),
+            BranchId = branchId,
+            SourceId = sourceId,
+            CustomerId = customerId,
+            DiscountId = details.Discount?.Id,
+            SubtotalAmount = details.Subtotal,
+            DiscountAmount = details.DiscountAmount,
+            VatAmount = details.VatAmount,
+            TotalAmount = details.TotalAmount,
+            Status = OrderStatus.Pending,
+            Note = dto.Note?.Trim(),
+            Channel = channel,
+            FulfillmentType = dto.FulfillmentType,
+            PaymentSelection = dto.PaymentSelection,
+            GuestName = dto.GuestName.Trim(),
+            GuestPhone = dto.GuestPhone.Trim(),
+            PublicIdempotencyKey = normalizedKey,
+            UnpaidExpiresAt = now.AddMinutes(Math.Clamp(expiryMinutes, 5, 60)),
+            OrderItems = details.OrderItems,
+            OrderStatusHistories =
+            [
+                new OrderStatusHistory { ToStatus = OrderStatus.Pending, ChangedAt = now, Note = "Customer order created" }
+            ]
+        };
+        var accessToken = CreateAccessToken(order.Id, normalizedKey);
+        order.PublicAccessTokenHash = HashToken(accessToken);
+        await _orderRepo.CreateAsync(order, cancellationToken);
+        return MapPublicCreated(order, currency, accessToken);
+    }
+
+    public async Task<FoodstoreApi.Usecase.DTOs.PublicOrdering.PublicOrderStatusDto?> GetPublicStatusAsync(
+        string orderCode, string accessToken, Guid? expectedBranchId = null, CancellationToken cancellationToken = default)
+    {
+        var order = await _orderRepo.GetPublicByCodeAsync(orderCode, cancellationToken);
+        if (order is null || (expectedBranchId.HasValue && order.BranchId != expectedBranchId) || string.IsNullOrWhiteSpace(order.PublicAccessTokenHash) ||
+            !CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(order.PublicAccessTokenHash),
+                Encoding.UTF8.GetBytes(HashToken(accessToken)))) return null;
+
+        var status = order.Status ?? OrderStatus.Pending;
+        var customerStatus = status switch
+        {
+            OrderStatus.Pending => order.PaymentSelection == PublicOrderPaymentSelection.PayAtCounter ? "Awaiting counter payment" : "Awaiting payment",
+            OrderStatus.Paid => "Order received",
+            OrderStatus.Preparing => "Preparing your order",
+            OrderStatus.Served when order.FulfillmentType == PublicOrderFulfillment.TableService => "Served",
+            OrderStatus.Served => "Ready for collection",
+            OrderStatus.Completed => "Completed",
+            OrderStatus.Cancelled => "Cancelled",
+            _ => status
+        };
+        return new(
+            order.Id, order.OrderCode, status, customerStatus, order.FulfillmentType ?? PublicOrderFulfillment.Takeaway,
+            order.PaymentSelection ?? PublicOrderPaymentSelection.PayAtCounter, order.Source?.Name, order.GuestName ?? "Guest", order.GuestPhone ?? string.Empty,
+            order.SubtotalAmount ?? 0, order.DiscountAmount ?? 0, order.VatAmount ?? 0, order.TotalAmount ?? 0,
+            order.Branch?.Organization?.CurrencyCode ?? "KES", order.CreatedAt, order.PaidAt, order.UnpaidExpiresAt,
+            order.OrderItems.Select(item => new OrderItemDto
+            {
+                Id = item.Id, MenuItemId = item.MenuItemId, ComboId = item.ComboId,
+                MenuItemName = item.MenuItemName ?? "Item", Quantity = item.Quantity,
+                UnitPrice = item.UnitPrice, TotalPrice = item.TotalPrice, Note = item.Note,
+                Addons = item.OrderItemAddons.Select(addon => new OrderItemAddonDto
+                {
+                    Id = addon.Id, AddonId = addon.AddonId, AddonName = addon.AddonName ?? "Addon",
+                    Quantity = addon.Quantity ?? 0, UnitPrice = addon.UnitPrice, TotalPrice = addon.TotalPrice
+                }).ToList()
+            }).ToList());
+    }
+
+    private static string CreateAccessToken(Guid orderId, string idempotencyKey) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{orderId:N}:{idempotencyKey}"))).ToLowerInvariant();
+
+    public static string HashToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+
+    private static FoodstoreApi.Usecase.DTOs.PublicOrdering.PublicOrderCreatedDto MapPublicCreated(Order order, string currency, string accessToken) =>
+        new(order.Id, order.OrderCode, order.Status ?? OrderStatus.Pending, order.SubtotalAmount ?? 0,
+            order.DiscountAmount ?? 0, order.VatAmount ?? 0, order.TotalAmount ?? 0, currency, accessToken,
+            order.UnpaidExpiresAt ?? DateTime.UtcNow.AddMinutes(15), order.FulfillmentType ?? PublicOrderFulfillment.Takeaway,
+            order.PaymentSelection ?? PublicOrderPaymentSelection.PayAtCounter);
 
     public async Task<OrderReceiptDto?> GetReceiptAsync(Guid id, CancellationToken cancellationToken = default)
     {
@@ -535,8 +655,12 @@ public class OrderService(
             EmployeeName = order.Employee?.User?.Name ?? order.Employee?.User?.UserName ?? "",
             DiscountId = order.DiscountId,
             DiscountCode = order.Discount?.Code,
-            CustomerName = order.Customer?.User?.Name,
-            CustomerPhone = order.Customer?.Phone,
+            CustomerName = order.Customer?.User?.Name ?? order.GuestName,
+            CustomerPhone = order.Customer?.Phone ?? order.GuestPhone,
+            Channel = order.Channel,
+            FulfillmentType = order.FulfillmentType,
+            PaymentSelection = order.PaymentSelection,
+            UnpaidExpiresAt = order.UnpaidExpiresAt,
             SubtotalAmount = order.SubtotalAmount ?? 0m,
             DiscountAmount = order.DiscountAmount ?? 0m,
             VatAmount = order.VatAmount ?? 0m,

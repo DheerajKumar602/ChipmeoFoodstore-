@@ -214,6 +214,24 @@ export default function OrdersPage() {
       cell: ({ row }) => row.original.sourceName ?? "—",
     },
     {
+      id: "channel",
+      header: "Channel",
+      cell: ({ row }) =>
+        row.original.channel ? (
+          <div className="space-y-0.5">
+            <p className="font-medium capitalize">
+              {row.original.channel.replaceAll("_", " ")}
+            </p>
+            <p className="text-xs text-muted-foreground capitalize">
+              {row.original.fulfillmentType?.replaceAll("_", " ")} ·{" "}
+              {row.original.paymentSelection?.replaceAll("_", " ")}
+            </p>
+          </div>
+        ) : (
+          "—"
+        ),
+    },
+    {
       id: "createdAt",
       header: "Created",
       cell: ({ row }) => formatDateTime(row.original.createdAt),

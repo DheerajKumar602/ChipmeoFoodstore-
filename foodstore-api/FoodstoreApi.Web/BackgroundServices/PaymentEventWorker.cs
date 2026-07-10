@@ -15,6 +15,7 @@ namespace FoodstoreApi.Web.BackgroundServices;
 public class PaymentEventWorker(
     IServiceScopeFactory scopeFactory,
     IHubContext<AppHub> hubContext,
+    IHubContext<CustomerOrderHub> customerHub,
     ILogger<PaymentEventWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
@@ -75,6 +76,7 @@ public class PaymentEventWorker(
             await clients.SendAsync("ReceivePaymentUpdate", payload, ct);
             // A confirmed online payment releases the order to the kitchen.
             await clients.SendAsync("ReceiveNewOrder", payload, ct);
+            await customerHub.Clients.Group(CustomerOrderGroups.Order(result.OrderId!.Value)).SendAsync("ReceivePaymentUpdate", payload, ct);
         }
     }
 }

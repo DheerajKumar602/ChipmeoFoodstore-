@@ -15,6 +15,10 @@ public class OrderDto
     public string? DiscountCode { get; set; }
     public string? CustomerName { get; set; }
     public string? CustomerPhone { get; set; }
+    public string? Channel { get; set; }
+    public string? FulfillmentType { get; set; }
+    public string? PaymentSelection { get; set; }
+    public DateTime? UnpaidExpiresAt { get; set; }
     public decimal SubtotalAmount { get; set; }
     public decimal DiscountAmount { get; set; }
     public decimal VatAmount { get; set; }

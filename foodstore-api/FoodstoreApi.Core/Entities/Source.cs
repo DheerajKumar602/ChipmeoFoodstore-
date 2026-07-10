@@ -6,6 +6,8 @@ public partial class Source : IAuditableEntity
     public string Name { get; set; } = null!;
     public Guid? BranchId { get; set; }
     public bool? IsActive { get; set; }
+    public string? PublicOrderingTokenHash { get; set; }
+    public DateTime? PublicOrderingTokenRotatedAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public Guid? CreatedBy { get; set; }

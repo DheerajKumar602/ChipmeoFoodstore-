@@ -6,6 +6,7 @@ import Image from "next/image"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
 
 interface ImageUploadProps {
   value?: string | null
@@ -40,6 +41,7 @@ export function ImageUpload({ value, onChange, onUpload, className }: ImageUploa
       onChange(url)
     } catch (err) {
       console.error("Upload failed:", err)
+      toast.error(err instanceof Error ? err.message : "Upload failed")
     } finally {
       setUploading(false)
       if (inputRef.current) inputRef.current.value = ""
